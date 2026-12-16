@@ -1,0 +1,6 @@
+# requirements.txt - vdi-drift-service
+# Este módulo usa só a biblioteca padrão do Python (hashlib, sqlite3, tarfile, json...).
+# Requer Python 3.12 ou mais novo (o servidor usa 3.13.5).
+# Não é um serviço separado: o painel Django importa drift_service.py
+# (veja core/drift_views.py), então ele roda no venv de meu_projeto_django.
+# Nenhuma dependência externa.

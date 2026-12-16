@@ -1,0 +1,735 @@
+{% extends "base.html" %}
+
+{% block title %}DHCP (Kea) - Console Debian{% endblock %}
+
+{% block content %}
+<style>
+    .dhcp-green-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+    .dhcp-green-card {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 10px;
+        padding: 16px 18px;
+        color: #14532d;
+    }
+    .dhcp-green-label {
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #15803d;
+        margin-bottom: 8px;
+    }
+    .dhcp-green-value {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #14532d;
+        margin-bottom: 6px;
+        line-height: 1.25;
+    }
+    .dhcp-green-sub {
+        font-size: 0.82rem;
+        color: #166534;
+        line-height: 1.35;
+    }
+    .dhcp-green-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    .dhcp-green-pill-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #16a34a;
+        display: inline-block;
+    }
+    .pin-green {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #166534;
+        background: #dcfce7;
+        border: 1px solid #86efac;
+        padding: 2px 8px;
+        border-radius: 999px;
+    }
+    .pin-green::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #16a34a;
+    }
+    .btn-restore-red {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+        padding: 5px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .btn-restore-red::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #dc2626;
+    }
+    .btn-restore-red:hover {
+        background: #fee2e2;
+    }
+    .dhcp-config-wide {
+        width: 100%;
+        min-height: 340px;
+        max-height: 460px;
+        overflow: auto;
+        background: #0b1220;
+        color: #e2e8f0;
+        border-radius: 8px;
+        padding: 16px 18px;
+        border: 1px solid #1e293b;
+    }
+    .dhcp-config-wide pre {
+        margin: 0;
+        white-space: pre;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }
+</style>
+
+<div class="dhcp-green-grid">
+    <div class="dhcp-green-card">
+        <div class="dhcp-green-label">Serviço Kea DHCPv4</div>
+        <div class="dhcp-green-value">
+            {% if service_status.active %}
+                <span class="dhcp-green-pill"><span class="dhcp-green-pill-dot"></span>Ativo</span>
+            {% else %}
+                <span style="color:#dc2626;font-size:1.05rem;">{{ service_status.state }}</span>
+            {% endif %}
+        </div>
+        <div class="dhcp-green-sub">
+            Socket UDP 67: {% if service_status.listening_udp_67 %}Escutando{% else %}Não detectado{% endif %} · {{ summary.interfaces|join:", " }}
+        </div>
+    </div>
+
+    <div class="dhcp-green-card">
+        <div class="dhcp-green-label">Sub-rede e Pool</div>
+        <div class="dhcp-green-value">{{ summary.subnet }}</div>
+        <div class="dhcp-green-sub">Pool: {{ summary.pools|join:", " }}</div>
+    </div>
+
+    <div class="dhcp-green-card">
+        <div class="dhcp-green-label">DNS e Domínio</div>
+        <div class="dhcp-green-value">{{ summary.dns_servers }}</div>
+        <div class="dhcp-green-sub">Domínio: {{ summary.domain_name }} · Gateway: {{ summary.gateway }}</div>
+    </div>
+
+    <div class="dhcp-green-card">
+        <div class="dhcp-green-label">Concessões e Reservas</div>
+        <div class="dhcp-green-value">{{ leases|length }} / {{ summary.reservations|length }}</div>
+        <div class="dhcp-green-sub">Concessões lidas / Reservas fixas · Lease {{ summary.valid_lifetime }}s</div>
+    </div>
+
+    <div class="dhcp-green-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+            <div class="dhcp-green-label">Simulador DORA (DHCPv4)</div>
+            <div id="dora-stage" class="dhcp-green-value" style="font-size:1.05rem;">Pronto para testar</div>
+            <div id="dora-detail" class="dhcp-green-sub">Clique abaixo para simular Discover → Offer → Request → Ack</div>
+        </div>
+        <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <button type="button" onclick="runDoraGame()" style="background:#16a34a;color:#fff;border:none;padding:5px 12px;border-radius:6px;font-size:0.78rem;font-weight:700;cursor:pointer;">
+                Simular DORA
+            </button>
+            <span id="dora-score" style="font-size:0.75rem;font-weight:700;color:#15803d;">Leases sim.: 0</span>
+        </div>
+    </div>
+
+    <div class="dhcp-green-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+            <div class="dhcp-green-label">Topologia Rede Interna</div>
+            <div class="dhcp-green-value" style="font-size:1.05rem;">{{ summary.interfaces|join:", "|default:"enp0s8" }}</div>
+            <div class="dhcp-green-sub">Kea Server ({{ summary.dns_servers }}) distribuindo IPs na sub-rede {{ summary.subnet }}</div>
+        </div>
+        <svg width="74" height="58" viewBox="0 0 74 58" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+            <rect x="4" y="6" width="26" height="46" rx="5" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+            <circle cx="17" cy="16" r="2.5" fill="#16a34a"/>
+            <line x1="10" y1="26" x2="24" y2="26" stroke="#15803d" stroke-width="2" stroke-linecap="round"/>
+            <line x1="10" y1="33" x2="24" y2="33" stroke="#15803d" stroke-width="2" stroke-linecap="round"/>
+            <path d="M30 20H46M30 38H46" stroke="#16a34a" stroke-width="2" stroke-dasharray="3 2"/>
+            <rect x="46" y="10" width="24" height="16" rx="4" fill="#bbf7d0" stroke="#15803d" stroke-width="1.8"/>
+            <rect x="46" y="32" width="24" height="16" rx="4" fill="#bbf7d0" stroke="#15803d" stroke-width="1.8"/>
+        </svg>
+    </div>
+</div>
+
+<script>
+let doraCount = 0;
+let doraRunning = false;
+function runDoraGame() {
+    if (doraRunning) return;
+    doraRunning = true;
+    const stage = document.getElementById("dora-stage");
+    const detail = document.getElementById("dora-detail");
+    const score = document.getElementById("dora-score");
+    const randomHost = 100 + Math.floor(Math.random() * 50);
+    const ip = "192.168.100." + randomHost;
+    const steps = [
+        ["1/4 · DISCOVER", "Cliente enviou broadcast UDP 68 → 67 procurando servidor DHCP..."],
+        ["2/4 · OFFER", "Kea ofereceu o IP " + ip + " (Lease {{ summary.valid_lifetime }}s)..."],
+        ["3/4 · REQUEST", "Cliente aceitou a oferta e solicitou " + ip + " oficialmente..."],
+        ["4/4 · ACK Confirmado!", "Vínculo concluído: IP " + ip + " ativo na rede {{ summary.domain_name }}."]
+    ];
+    let i = 0;
+    const tick = () => {
+        stage.textContent = steps[i][0];
+        detail.textContent = steps[i][1];
+        i++;
+        if (i < steps.length) {
+            setTimeout(tick, 650);
+        } else {
+            doraCount++;
+            score.textContent = "Leases sim.: " + doraCount;
+            doraRunning = false;
+        }
+    };
+    tick();
+}
+</script>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">{% if edit_reservation %}Editar Reserva Fixa{% else %}Nova Reserva Fixa (MAC → IP){% endif %}</div>
+    </div>
+    <form method="post" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_reservation">
+        {% if edit_index is not None %}
+            <input type="hidden" name="editing_index" value="{{ edit_index }}">
+        {% endif %}
+
+        <div>
+            <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Endereço MAC</label>
+            <input type="text" name="hw_address" required placeholder="08:00:27:b2:17:3e"
+                   value="{{ edit_reservation.hw_address|default:'' }}"
+                   style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;">
+        </div>
+
+        <div>
+            <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Endereço IPv4</label>
+            <input type="text" name="ip_address" required placeholder="192.168.100.20"
+                   value="{{ edit_reservation.ip_address|default:'' }}"
+                   style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;">
+        </div>
+
+        <div>
+            <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Hostname (opcional)</label>
+            <input type="text" name="hostname" placeholder="ubuntu-cliente"
+                   value="{{ edit_reservation.hostname|default:'' }}"
+                   style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;">
+        </div>
+
+        <div style="display:flex;gap:8px;">
+            <button type="submit" style="background:var(--primary);color:#fff;border:none;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;">
+                {% if edit_reservation %}Salvar Alteração{% else %}Adicionar Reserva{% endif %}
+            </button>
+            {% if edit_reservation %}
+                <a href="{% url 'dhcp_manager:dhcp_console' %}" style="background:#e2e8f0;color:#1e293b;text-decoration:none;padding:9px 14px;border-radius:6px;font-weight:600;">Cancelar</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Reservas Configuradas em /etc/kea/kea-dhcp4.conf</div>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>MAC</th>
+                <th>IP Reservado</th>
+                <th>Hostname</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in summary.reservations %}
+                <tr>
+                    <td><code>{{ r.hw_address }}</code></td>
+                    <td><strong>{{ r.ip_address }}</strong></td>
+                    <td>{{ r.hostname|default:"-" }}</td>
+                    <td style="display:flex;gap:8px;">
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="start_edit">
+                            <input type="hidden" name="index" value="{{ forloop.counter0 }}">
+                            <button type="submit" style="background:#f1f5f9;border:1px solid var(--border);padding:5px 10px;border-radius:5px;cursor:pointer;font-weight:600;">Editar</button>
+                        </form>
+                        <form method="post" style="display:inline;" onsubmit="return confirm('Remover esta reserva? Concessões ativas não são revogadas imediatamente.');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_reservation">
+                            <input type="hidden" name="index" value="{{ forloop.counter0 }}">
+                            <button type="submit" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca;padding:5px 10px;border-radius:5px;cursor:pointer;font-weight:600;">Remover</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" style="color:var(--text-muted);">Nenhuma reserva cadastrada.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Concessões Registradas (/var/lib/kea/kea-leases4.csv)</div>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Endereço IP</th>
+                <th>MAC</th>
+                <th>Hostname</th>
+                <th>Subnet ID</th>
+                <th>Estado</th>
+                <th>Tempo Restante</th>
+                <th>Expiração</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for l in leases %}
+                <tr>
+                    <td><strong>{{ l.address }}</strong></td>
+                    <td><code>{{ l.hwaddr }}</code></td>
+                    <td>{{ l.hostname }}</td>
+                    <td>{{ l.subnet_id }}</td>
+                    <td>{{ l.state }}</td>
+                    <td>{{ l.remaining_sec }}s</td>
+                    <td>{{ l.expire_fmt }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" style="color:var(--text-muted);">Nenhuma concessão registrada no arquivo de leases.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <div class="card-title">Backups e Restauração</div>
+            <span class="pin-green">Ponto de Backup</span>
+        </div>
+        <form method="post" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="backup_now">
+            <button type="submit" style="background:var(--success);color:#fff;border:none;padding:7px 14px;border-radius:6px;font-weight:600;cursor:pointer;">Gerar Backup</button>
+        </form>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Arquivo</th>
+                <th>Data</th>
+                <th>Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in backups %}
+                <tr>
+                    <td><code style="font-size:0.8rem;">{{ b.filename }}</code></td>
+                    <td style="font-size:0.82rem;">{{ b.modified }}</td>
+                    <td>
+                        <form method="post" style="display:inline;" onsubmit="return confirm('Restaurar este backup e reiniciar o Kea?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="restore_backup">
+                            <input type="hidden" name="backup_filename" value="{{ b.filename }}">
+                            <button type="submit" class="btn-restore-red">Restaurar</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="3" style="color:var(--text-muted);">Nenhum backup em dhcp_backup.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .kea-config-green-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        padding: 9px 14px;
+        border-radius: 8px;
+        background: #dcfce7;
+        border: 1px solid #86efac;
+        color: #14532d;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .kea-config-green-bar:hover {
+        background: #bbf7d0;
+        border-color: #4ade80;
+    }
+    .kea-config-green-bar.is-open {
+        background: #bbf7d0;
+        border-color: #22c55e;
+    }
+    .kea-config-green-title {
+        margin: 0;
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #14532d;
+    }
+    .kea-config-state-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #166534;
+        line-height: 1;
+        transition: transform 0.2s ease;
+    }
+    .kea-config-green-bar.is-open .kea-config-state-arrow {
+        transform: rotate(180deg);
+    }
+    .kea-config-collapse-body.is-collapsed {
+        display: none;
+    }
+</style>
+
+<div class="card">
+    <div class="card-header" style="padding:10px 14px;">
+        <div id="kea-config-green-bar"
+             class="kea-config-green-bar"
+             role="button"
+             tabindex="0"
+             aria-expanded="false"
+             aria-controls="kea-config-collapse-body"
+             onclick="toggleKeaConfigPanel()"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleKeaConfigPanel();}">
+            <div class="kea-config-green-title">Configuração Aplicada (/etc/kea/kea-dhcp4.conf)</div>
+            <span id="kea-config-arrow-indicator" class="kea-config-state-arrow" aria-hidden="true">▾</span>
+        </div>
+    </div>
+    <div id="kea-config-collapse-body" class="kea-config-collapse-body is-collapsed" style="margin-top:10px;">
+        <div class="dhcp-config-wide">
+            <pre>{{ config_raw }}</pre>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleKeaConfigPanel() {
+    var body = document.getElementById("kea-config-collapse-body");
+    var bar = document.getElementById("kea-config-green-bar");
+    if (!body || !bar) return;
+
+    var opening = body.classList.contains("is-collapsed");
+    if (opening) {
+        body.classList.remove("is-collapsed");
+        bar.classList.add("is-open");
+        bar.setAttribute("aria-expanded", "true");
+    } else {
+        body.classList.add("is-collapsed");
+        bar.classList.remove("is-open");
+        bar.setAttribute("aria-expanded", "false");
+    }
+}
+</script>
+
+<style>
+    .kea-log-card {
+        background: #070d19;
+        border: 1px solid #1e293b;
+        border-radius: 12px;
+        padding: 18px 20px;
+        color: #e2e8f0;
+    }
+    .kea-log-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+    .kea-log-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .kea-log-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #f8fafc;
+    }
+    .kea-log-count {
+        background: #0f2942;
+        color: #38bdf8;
+        border: 1px solid #0369a1;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+    }
+    .kea-log-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .kea-log-search {
+        background: #0f172a;
+        border: 1px solid #334155;
+        color: #f1f5f9;
+        padding: 7px 12px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        min-width: 210px;
+        outline: none;
+    }
+    .kea-log-search:focus {
+        border-color: #3b82f6;
+    }
+    .kea-log-btn {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        padding: 7px 12px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .kea-log-btn:hover {
+        background: #334155;
+    }
+    .kea-log-tabs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+    .kea-tab {
+        background: #111827;
+        color: #94a3b8;
+        border: 1px solid #1f2937;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        cursor: pointer;
+        text-transform: uppercase;
+    }
+    .kea-tab.active {
+        background: #2563eb;
+        color: #ffffff;
+        border-color: #3b82f6;
+    }
+    .kea-log-stream {
+        max-height: 320px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-right: 4px;
+    }
+    .kea-log-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #0b1324;
+        border: 1px solid #172033;
+        border-left: 3px solid #0284c7;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        color: #cbd5e1;
+    }
+    .kea-log-line[data-cat="lease"] {
+        border-left-color: #16a34a;
+    }
+    .kea-log-line[data-cat="warn"] {
+        border-left-color: #eab308;
+    }
+    .kea-log-line[data-cat="error"] {
+        border-left-color: #ef4444;
+    }
+    .kea-badge {
+        flex-shrink: 0;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        padding: 2px 7px;
+        border-radius: 4px;
+        text-transform: uppercase;
+    }
+    .badge-info {
+        background: #0c4a6e;
+        color: #7dd3fc;
+    }
+    .badge-lease {
+        background: #14532d;
+        color: #86efac;
+    }
+    .badge-warn {
+        background: #422006;
+        color: #fde047;
+    }
+    .badge-error {
+        background: #450a0a;
+        color: #fca5a5;
+    }
+    .kea-log-msg {
+        word-break: break-word;
+    }
+</style>
+
+<div class="kea-log-card">
+    <div class="kea-log-top">
+        <div class="kea-log-title-wrap">
+            <div class="kea-log-title">Logs Recentes do Kea DHCPv4 (/var/log/kea/kea-dhcp4.log)</div>
+            <span id="kea-log-counter" class="kea-log-count">0 / 0 eventos</span>
+        </div>
+        <div class="kea-log-controls">
+            <input id="kea-log-filter" type="text" class="kea-log-search" placeholder="Filtrar por IP, MAC, mensagem..." oninput="applyKeaLogFilters()">
+            <button type="button" class="kea-log-btn" onclick="copyKeaLogs()">Copiar</button>
+            <button type="button" class="kea-log-btn" onclick="clearKeaLogsView()">Limpar</button>
+        </div>
+    </div>
+
+    <div class="kea-log-tabs">
+        <button type="button" class="kea-tab active" data-tab="all" onclick="setKeaTab('all', this)">Todos</button>
+        <button type="button" class="kea-tab" data-tab="lease" onclick="setKeaTab('lease', this)">Leases / DORA</button>
+        <button type="button" class="kea-tab" data-tab="warn" onclick="setKeaTab('warn', this)">Avisos</button>
+        <button type="button" class="kea-tab" data-tab="error" onclick="setKeaTab('error', this)">Erros</button>
+        <button type="button" class="kea-tab" data-tab="info" onclick="setKeaTab('info', this)">Info</button>
+    </div>
+
+    <div id="kea-log-stream" class="kea-log-stream">
+        {% for line in logs %}
+            <div class="kea-log-line kea-raw-item" data-raw="{{ line|escape }}">
+                <span class="kea-badge badge-info kea-item-badge">KEA</span>
+                <span class="kea-log-msg">{{ line }}</span>
+            </div>
+        {% empty %}
+            <div id="kea-log-empty" class="kea-log-line" style="border-left-color:#475569;">
+                <span class="kea-badge badge-info">INFO</span>
+                <span class="kea-log-msg">Sem linhas de log disponíveis.</span>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+let keaActiveTab = "all";
+
+function classifyKeaLine(text) {
+    const low = (text || "").toLowerCase();
+    if (low.includes("error") || low.includes("err") || low.includes("fail") || low.includes("denied") || low.includes("invalid")) {
+        return { cat: "error", label: "ERRO", badgeClass: "badge-error" };
+    }
+    if (low.includes("warn")) {
+        return { cat: "warn", label: "AVISO", badgeClass: "badge-warn" };
+    }
+    if (low.includes("lease") || low.includes("dhcp4_lease") || low.includes("discover") || low.includes("offer") || low.includes("request") || low.includes("ack") || low.includes("alloc")) {
+        return { cat: "lease", label: "LEASE/DORA", badgeClass: "badge-lease" };
+    }
+    return { cat: "info", label: "KEA", badgeClass: "badge-info" };
+}
+
+function initKeaBadges() {
+    document.querySelectorAll("#kea-log-stream .kea-raw-item").forEach((el) => {
+        const raw = el.getAttribute("data-raw") || el.textContent || "";
+        const info = classifyKeaLine(raw);
+        el.setAttribute("data-cat", info.cat);
+        const badge = el.querySelector(".kea-item-badge");
+        if (badge) {
+            badge.textContent = info.label;
+            badge.className = "kea-badge " + info.badgeClass + " kea-item-badge";
+        }
+    });
+    applyKeaLogFilters();
+}
+
+function setKeaTab(tab, btn) {
+    keaActiveTab = tab;
+    document.querySelectorAll("#kea-log-stream ~ .kea-log-tabs .kea-tab, .kea-log-tabs .kea-tab").forEach((b) => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    applyKeaLogFilters();
+}
+
+function applyKeaLogFilters() {
+    const query = (document.getElementById("kea-log-filter")?.value || "").trim().toLowerCase();
+    const items = Array.from(document.querySelectorAll("#kea-log-stream .kea-raw-item"));
+    let visible = 0;
+
+    items.forEach((el) => {
+        const cat = el.getAttribute("data-cat") || "info";
+        const raw = (el.getAttribute("data-raw") || el.textContent || "").toLowerCase();
+        const matchTab = keaActiveTab === "all" || cat === keaActiveTab;
+        const matchText = !query || raw.includes(query);
+        const show = matchTab && matchText;
+        el.style.display = show ? "flex" : "none";
+        if (show) visible++;
+    });
+
+    const counter = document.getElementById("kea-log-counter");
+    if (counter) {
+        counter.textContent = visible + " / " + items.length + " eventos";
+    }
+}
+
+function copyKeaLogs() {
+    const lines = Array.from(document.querySelectorAll("#kea-log-stream .kea-raw-item"))
+        .filter((el) => el.style.display !== "none")
+        .map((el) => el.getAttribute("data-raw") || el.querySelector(".kea-log-msg")?.textContent || "");
+    if (!lines.length) return;
+    navigator.clipboard?.writeText(lines.join("\n")).catch(() => {});
+}
+
+function clearKeaLogsView() {
+    document.querySelectorAll("#kea-log-stream .kea-raw-item").forEach((el) => el.remove());
+    const stream = document.getElementById("kea-log-stream");
+    if (stream && !document.getElementById("kea-log-empty")) {
+        stream.innerHTML = '<div id="kea-log-empty" class="kea-log-line" style="border-left-color:#475569;"><span class="kea-badge badge-info">INFO</span><span class="kea-log-msg">Visualização de logs limpa. Recarregue a página para ler novamente do arquivo.</span></div>';
+    }
+    const counter = document.getElementById("kea-log-counter");
+    if (counter) counter.textContent = "0 / 0 eventos";
+}
+
+document.addEventListener("DOMContentLoaded", initKeaBadges);
+initKeaBadges();
+</script>
+{% endblock %}

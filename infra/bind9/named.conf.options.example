@@ -1,0 +1,27 @@
+// infra/bind9/named.conf.options.example
+// Cópia do /etc/bind/named.conf.options do servidor Debian (BIND 9.20).
+// Destino: /etc/bind/named.conf.options   (dono root:bind, modo 644)
+//
+// Servidor somente autoritativo: responde às zonas do laboratório para a
+// rede interna "lab" (192.168.100.0/24) e para o próprio servidor.
+// Não faz recursão: nomes da Internet não são resolvidos por ele.
+
+acl "rede_lab" {
+	127.0.0.1;
+	::1;
+	192.168.100.0/24;
+};
+
+options {
+	directory "/var/cache/bind";
+
+	// Escuta só no loopback e na placa da rede "lab" (enp0s8).
+	listen-on { 127.0.0.1; 192.168.100.10; };
+	listen-on-v6 { none; };
+
+	allow-query { rede_lab; };
+	recursion no;
+
+	dnssec-validation no;
+	empty-zones-enable no;
+};

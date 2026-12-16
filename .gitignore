@@ -1,0 +1,108 @@
+# =====================================================================
+# Console Redes - .gitignore
+# Regra geral: código, modelos (.example) e documentação entram no Git;
+# segredos, bancos locais, ambientes virtuais e discos de VM ficam fora.
+# =====================================================================
+
+# --- Segredos e variáveis de ambiente reais ---------------------------
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+agent.env
+config.local.*
+secrets/
+*.secret
+
+# --- Chaves privadas, certificados e chaves TSIG/rndc ----------------
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ecdsa*
+id_ed25519*
+*.ppk
+rndc.key
+*.tsig
+known_hosts
+authorized_keys
+
+# --- Python ------------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+pip-log.txt
+
+# --- Django ------------------------------------------------------------
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+media/
+staticfiles/
+*.log
+
+# --- Estado de execução dos módulos (gerado em runtime) ---------------
+# vdi-backend/vdi_lab.db e vdi-drift-service/drift.db são recriados no servidor.
+*.db
+*.db-journal
+# Backups automáticos das zonas DNS e do kea-dhcp4.conf feitos pelo painel.
+dns_backup/
+dhcp_backup/
+*.candidate
+# Os pacotes vdi-drift-service/evidence/*.tar.gz NÃO são ignorados:
+# ficam no Git como evidência de rastreabilidade (docs/rastreabilidade.md).
+drift_state/
+*.state.json
+kea-leases4.csv*
+*.bak
+*.orig
+*.swp
+
+# --- Máquinas virtuais e imagens (nunca versionar discos) -------------
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow2
+*.ova
+*.ovf
+*.iso
+*.img
+*.sav
+*.nvram
+*.vbox-prev
+*.vbox-tmp
+Snapshots/
+VirtualBox VMs/
+
+# --- IDEs e sistema operacional ---------------------------------------
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Manter explicitamente (exceções) ---------------------------------
+# Os templates do painel (inclui logs.html) e os modelos de infra/ não são
+# bloqueados por nenhuma regra acima; as linhas abaixo deixam isso explícito.
+# Não use "!infra/**": isso traria de volta __pycache__, .env e chaves.
+!logs.html
+!**/templates/**/logs.html
+!**/requirements.txt

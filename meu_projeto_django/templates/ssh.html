@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    .hn-card { background:#fff; border:1px solid #e3e8f0; border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.06); overflow:hidden; margin-bottom:1.5rem; }
+    .hn-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:16px 28px; background:#f4f7fb; border-bottom:1px solid #e3e8f0; }
+    .hn-top span { font-size:13px; font-weight:600; color:#5b6474; text-transform:uppercase; letter-spacing:.04em; }
+    .hn-top strong { font-size:20px; color:#0f6b3c; background:#e6f4ec; padding:4px 16px; border-radius:999px; }
+    .hn-body { padding:28px; }
+    .hn-body label { display:block; font-size:16px; font-weight:700; margin-bottom:10px; }
+    .hn-input { display:block; width:100%; box-sizing:border-box; height:56px; padding:0 18px; font-size:18px; border:2px solid #c5cdda; border-radius:12px; }
+    .hn-input:focus { outline:none; border-color:#1d4ed8; box-shadow:0 0 0 4px rgba(29,78,216,.15); }
+    .hn-help { display:block; margin:8px 0 24px; font-size:13px; color:#5b6474; }
+    .hn-actions { display:flex; flex-wrap:wrap; gap:12px; }
+    .hn-btn { flex:1 1 200px; height:52px; font-size:16px; font-weight:700; border-radius:12px; cursor:pointer; }
+    .hn-btn-ok { background:#0f6b3c; color:#fff; border:2px solid #0f6b3c; }
+    .hn-btn-ok:hover { background:#0c5a32; }
+    .hn-btn-blue { background:#fff; color:#1d4ed8; border:2px solid #1d4ed8; }
+    .hn-btn-blue:hover { background:#1d4ed8; color:#fff; }
+    
+    /* Estados coloridos na tabela */
+    .hn-text-ok { color: #198754 !important; font-weight: 700; }
+    .hn-text-reset { color: #0dcaf0 !important; font-weight: 700; }
+</style>
+
+<div class="container py-4" style="max-width: 900px;">
+
+    <!-- Cabeçalho -->
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1">Gestão SSH & Hostname</h3>
+        <p class="text-muted mb-1">Servidor Debian (<code>192.168.100.10</code>)</p>
+        <p class="text-dark fw-semibold mb-0">Host Atual: <span class="text-primary">{{ hostname_atual }}</span></p>
+    </div>
+
+    <!-- Alertas -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} shadow-sm py-2 mb-3">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Cartão: Nome Estático -->
+    <div class="hn-card">
+
+        <div class="hn-top">
+            <span>Nome atual do servidor</span>
+            <strong>{{ hostname_atual }}</strong>
+        </div>
+
+        <form method="POST" class="hn-body">
+            {% csrf_token %}
+
+            <label for="novo_hostname">Novo nome estático</label>
+            <input type="text" class="hn-input" id="novo_hostname" name="novo_hostname" placeholder="ex: debian-producao" required>
+            <small class="hn-help">Use letras minúsculas, números e hífens (máx. 63 caracteres).</small>
+
+            <div class="hn-actions">
+                <button type="submit" name="acao" value="alterar" class="hn-btn hn-btn-ok">Confirmar mudança</button>
+                <button type="submit" name="acao" value="redefinir" class="hn-btn hn-btn-blue" formnovalidate>Redefinir valor</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabela de Histórico -->
+    <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-header bg-white py-3 border-0">
+            <h6 class="fw-bold mb-0 text-dark">Histórico da Sessão</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-uppercase small text-muted">
+                        <tr>
+                            <th class="ps-4">Data / Hora</th>
+                            <th>Utilizador</th>
+                            <th>Anterior</th>
+                            <th>Novo</th>
+                            <th class="text-center pe-4">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for hist in historico %}
+                        <tr>
+                            <td class="ps-4 text-muted small">{{ hist.data }}</td>
+                            <td><code>{{ hist.usuario }}</code></td>
+                            <td><span class="text-secondary">{{ hist.anterior }}</span></td>
+                            <td><strong class="text-dark">{{ hist.novo }}</strong></td>
+                            <td class="text-center pe-4">
+                                {% if hist.status == 'alterado' %}
+                                    <span class="hn-text-ok">
+                                        <i class="fas fa-check-circle me-1"></i> Alterado
+                                    </span>
+                                {% else %}
+                                    <span class="hn-text-reset">
+                                        <i class="fas fa-undo me-1"></i> Redefinido
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">Nenhum registo efetuado nesta sessão.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

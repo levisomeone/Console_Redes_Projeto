@@ -1,0 +1,687 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .vdi-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 8px;
+  }
+  .vdi-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .vdi-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .vdi-title {
+    margin: 0 0 4px 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .vdi-sub {
+    margin: 0;
+    font-size: 0.86rem;
+    color: #64748b;
+  }
+  .vdi-card-title {
+    margin: 0 0 12px 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .vdi-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .vdi-back-link:hover {
+    background: #dbeafe;
+    color: #1e3a8a;
+  }
+  .vdi-reconcile-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 1.05fr);
+    gap: 22px;
+    align-items: stretch;
+  }
+  @media (max-width: 900px) {
+    .vdi-reconcile-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  .vdi-reconcile-form {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .vdi-reconcile-hint {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 6px;
+  }
+  .vdi-reconcile-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .vdi-input {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.88rem;
+    color: #0f172a;
+    background-color: #ffffff;
+  }
+  .vdi-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    outline: none;
+  }
+  .vdi-btn-primary {
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid #1d4ed8;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .vdi-btn-primary:hover {
+    background: #1d4ed8;
+  }
+  .vdi-btn-green {
+    background: #16a34a;
+    color: #ffffff;
+    border: 1px solid #15803d;
+    border-radius: 8px;
+    padding: 6px 13px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .vdi-btn-green:hover {
+    background: #15803d;
+  }
+
+  /* Simulador estilo trilha Windows 7 */
+  .vdi-sim-card {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    color: #14532d;
+  }
+  .vdi-green-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #15803d;
+    margin-bottom: 4px;
+  }
+  .vdi-sim-stage {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #14532d;
+    margin-bottom: 4px;
+  }
+  .vdi-sim-detail {
+    font-size: 0.82rem;
+    color: #166534;
+    line-height: 1.4;
+  }
+  .vdi-sim-pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 6px 4px 2px;
+  }
+  .vdi-sim-track {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 6px;
+    background: #bbf7d0;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+  .vdi-sim-runner {
+    position: absolute;
+    top: -2px;
+    left: 0;
+    width: 28px;
+    height: 10px;
+    border-radius: 999px;
+    background: #16a34a;
+    box-shadow: 0 0 8px rgba(22, 163, 74, 0.75);
+    opacity: 0;
+  }
+  .vdi-sim-runner.pingpong {
+    opacity: 1;
+    width: 36px;
+    animation: win7DialPingPong 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes win7DialPingPong {
+    0% {
+      left: 0%;
+    }
+    100% {
+      left: calc(100% - 36px);
+    }
+  }
+  .vdi-sim-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+  .vdi-sim-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #86efac;
+    border: 2px solid #16a34a;
+    transition: transform 0.25s ease, background-color 0.25s ease;
+  }
+  .vdi-sim-chip {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    line-height: 1.2;
+  }
+  .vdi-sim-node.active .vdi-sim-dot {
+    background: #16a34a;
+    transform: scale(1.25);
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+  }
+  .vdi-sim-node.active .vdi-sim-chip {
+    background: #16a34a;
+    color: #ffffff;
+    border-color: #15803d;
+  }
+
+  .vdi-log-card {
+    background: #070d19;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 18px 20px;
+    color: #e2e8f0;
+  }
+  .vdi-log-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .vdi-log-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .vdi-log-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .vdi-log-count {
+    background: #0f2942;
+    color: #38bdf8;
+    border: 1px solid #0369a1;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .vdi-log-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .vdi-log-search {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #f1f5f9;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    min-width: 210px;
+    outline: none;
+  }
+  .vdi-log-search:focus {
+    border-color: #3b82f6;
+  }
+  .vdi-log-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .vdi-log-btn:hover {
+    background: #334155;
+  }
+  .vdi-log-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .vdi-tab {
+    background: #111827;
+    color: #94a3b8;
+    border: 1px solid #1f2937;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .vdi-tab.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #3b82f6;
+  }
+  .vdi-log-stream {
+    max-height: 320px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 4px;
+  }
+  .vdi-log-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b1324;
+    border: 1px solid #172033;
+    border-left: 3px solid #0284c7;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+  }
+  .vdi-log-line[data-cat="vm"] {
+    border-left-color: #16a34a;
+  }
+  .vdi-log-line[data-cat="reconcile"] {
+    border-left-color: #38bdf8;
+  }
+  .vdi-log-line[data-cat="alert"] {
+    border-left-color: #ef4444;
+  }
+  .vdi-log-line-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .vdi-log-badge {
+    flex-shrink: 0;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .vdi-badge-info {
+    background: #0c4a6e;
+    color: #7dd3fc;
+  }
+  .vdi-badge-vm {
+    background: #14532d;
+    color: #86efac;
+  }
+  .vdi-badge-reconcile {
+    background: #0f2942;
+    color: #38bdf8;
+  }
+  .vdi-badge-alert {
+    background: #450a0a;
+    color: #fca5a5;
+  }
+  .vdi-log-msg {
+    word-break: break-word;
+  }
+  .vdi-log-time {
+    flex-shrink: 0;
+    font-size: 0.74rem;
+    color: #94a3b8;
+  }
+</style>
+
+<div class="vdi-wrap">
+  <div class="vdi-card vdi-top-row">
+    <div>
+      <h2 class="vdi-title">Reconciliação e Auditoria — Laboratórios VDI</h2>
+      <p class="vdi-sub">Sincronização com VMs ativas, simulação de fluxo e trilha completa de auditoria.</p>
+    </div>
+    <a href="?" class="vdi-back-link">Voltar para Laboratórios VDI</a>
+  </div>
+
+  {% if messages %}
+    <div>
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="vdi-card">
+    <h5 class="vdi-card-title">Reconciliar Estado com VMs Ativas</h5>
+    <div class="vdi-reconcile-layout">
+      <form method="post" class="vdi-reconcile-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reconcile">
+        <div>
+          <label for="runningVmsInput" class="form-label fw-semibold mb-2">Nomes de VMs ativas (separados por virgula)</label>
+          <input id="runningVmsInput" type="text" name="running_vms" class="vdi-input" value="Debianuse, Ubuntuuser" oninput="updateRunningVmsCount()">
+          <div class="vdi-reconcile-hint">Informe os nomes exatos das VMs em execução para sincronizar o estado com o pool.</div>
+        </div>
+        <div class="vdi-reconcile-footer">
+          <span id="runningVmsCount" style="font-size:0.8rem;font-weight:600;color:#475569;">2 VMs listadas</span>
+          <button type="submit" class="vdi-btn-primary">Reconciliar Agora</button>
+        </div>
+      </form>
+
+      <div class="vdi-sim-card">
+        <div>
+          <div class="vdi-green-label">Simulador de Provisionamento VDI</div>
+          <div id="vdi-sim-stage" class="vdi-sim-stage">Pronto para simular</div>
+          <div id="vdi-sim-detail" class="vdi-sim-detail">Teste o fluxo de admissão, cota, reserva de ID e preparação da VM.</div>
+        </div>
+
+        <div class="vdi-sim-pipeline">
+          <div class="vdi-sim-track">
+            <div class="vdi-sim-runner" id="vdi-sim-runner"></div>
+          </div>
+          <div class="vdi-sim-node" id="node-0">
+            <span class="vdi-sim-dot"></span>
+            <span class="vdi-sim-chip">1. Admissão</span>
+          </div>
+          <div class="vdi-sim-node" id="node-1">
+            <span class="vdi-sim-dot"></span>
+            <span class="vdi-sim-chip">2. Cota/Pool</span>
+          </div>
+          <div class="vdi-sim-node" id="node-2">
+            <span class="vdi-sim-dot"></span>
+            <span class="vdi-sim-chip">3. Reserva</span>
+          </div>
+          <div class="vdi-sim-node" id="node-3">
+            <span class="vdi-sim-dot"></span>
+            <span class="vdi-sim-chip">4. Ready</span>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <button type="button" class="vdi-btn-green" onclick="runVdiSim()">Simular Fluxo VDI</button>
+          <span id="vdi-sim-score" style="font-size:0.78rem;font-weight:700;color:#15803d;">Execuções: 0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vdi-log-card">
+    <div class="vdi-log-top">
+      <div class="vdi-log-title-wrap">
+        <h4 class="vdi-log-title">Auditoria do Laboratorio VDI</h4>
+        <span id="vdi-audit-counter" class="vdi-log-count">0 / 0 eventos</span>
+      </div>
+      <div class="vdi-log-controls">
+        <input id="vdi-audit-filter" type="text" class="vdi-log-search" placeholder="Filtrar por VM, ação, ator, detalhe..." oninput="applyVdiAuditFilters()">
+        <button type="button" class="vdi-log-btn" onclick="copyVdiAuditLogs()">Copiar</button>
+        <button type="button" class="vdi-log-btn" onclick="clearVdiAuditView()">Limpar</button>
+      </div>
+    </div>
+
+    <div class="vdi-log-tabs">
+      <button type="button" class="vdi-tab active" data-audittab="all" onclick="setVdiAuditTab('all', this)">Todos</button>
+      <button type="button" class="vdi-tab" data-audittab="vm" onclick="setVdiAuditTab('vm', this)">VMs / Reserva</button>
+      <button type="button" class="vdi-tab" data-audittab="reconcile" onclick="setVdiAuditTab('reconcile', this)">Reconciliar</button>
+      <button type="button" class="vdi-tab" data-audittab="alert" onclick="setVdiAuditTab('alert', this)">Alertas / Erros</button>
+      <button type="button" class="vdi-tab" data-audittab="info" onclick="setVdiAuditTab('info', this)">Info</button>
+    </div>
+
+    <div id="vdi-audit-stream" class="vdi-log-stream">
+      {% for ev in summary.audit_rows %}
+      <div class="vdi-log-line vdi-audit-item"
+           data-action="{{ ev.action|default:'' }}"
+           data-vm="{{ ev.vm_name|default:'-' }}"
+           data-op="{{ ev.operation_id|default:'-' }}"
+           data-actor="{{ ev.actor|default:'-' }}"
+           data-detail="{{ ev.detail|default:'' }}"
+           data-time="{{ ev.created_at|default:'' }}"
+           data-raw="#{{ ev.id }} {{ ev.created_at }} {{ ev.actor|default:'-' }} [{{ ev.action }}] op={{ ev.operation_id|default:'-' }} vm={{ ev.vm_name|default:'-' }} — {{ ev.detail }}">
+        <div class="vdi-log-line-left">
+          <span class="vdi-log-badge vdi-badge-info vdi-audit-badge">{{ ev.action }}</span>
+          <span class="vdi-log-msg">
+            <strong>#{{ ev.id }}</strong> · <strong>{{ ev.vm_name|default:"-" }}</strong> (op: {{ ev.operation_id|default:"-" }}) · {{ ev.actor|default:"-" }}: {{ ev.detail }}
+          </span>
+        </div>
+        <span class="vdi-log-time">{{ ev.created_at }}</span>
+      </div>
+      {% empty %}
+      <div id="vdi-audit-empty" class="vdi-log-line" style="border-left-color:#475569;">
+        <div class="vdi-log-line-left">
+          <span class="vdi-log-badge vdi-badge-info">INFO</span>
+          <span class="vdi-log-msg">Sem eventos de auditoria.</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var simCount = 0;
+  var simRunning = false;
+  window.updateRunningVmsCount = function () {
+    var inp = document.getElementById("runningVmsInput");
+    var lbl = document.getElementById("runningVmsCount");
+    if (!inp || !lbl) return;
+    var items = inp.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    lbl.textContent = items.length + (items.length === 1 ? " VM listada" : " VMs listadas");
+  };
+  window.updateRunningVmsCount();
+
+  window.runVdiSim = function () {
+    if (simRunning) return;
+    simRunning = true;
+    var stageEl = document.getElementById("vdi-sim-stage");
+    var detailEl = document.getElementById("vdi-sim-detail");
+    var scoreEl = document.getElementById("vdi-sim-score");
+    var runner = document.getElementById("vdi-sim-runner");
+    var vmNum = String(Math.floor(10 + Math.random() * 89));
+    var vmName = "vdi-pool-op-sim-" + vmNum;
+
+    var steps = [
+      ["1/4 · Admissão e Idempotência", "Validando operation_id e proprietário antes de alocar recursos..."],
+      ["2/4 · Verificação de Cota/Pool", "Checando limite de instâncias, vCPUs e memória reservada (MB)..."],
+      ["3/4 · Reserva Registrada", "Reserva confirmada para " + vmName + " com perfil 1vcpu-2gb."],
+      ["4/4 · Instância Pronta", "Preparação concluída: " + vmName + " disponível para uso."]
+    ];
+
+    if (runner) runner.classList.add("pingpong");
+    var idx = 0;
+    function nextStep() {
+      for (var c = 0; c < 4; c++) {
+        var node = document.getElementById("node-" + c);
+        if (node) {
+          if (c <= idx) node.classList.add("active");
+          else node.classList.remove("active");
+        }
+      }
+      if (stageEl) stageEl.textContent = steps[idx][0];
+      if (detailEl) detailEl.textContent = steps[idx][1];
+      idx++;
+      if (idx < steps.length) {
+        setTimeout(nextStep, 700);
+      } else {
+        setTimeout(function () {
+          if (runner) runner.classList.remove("pingpong");
+          simCount++;
+          if (scoreEl) scoreEl.textContent = "Execuções: " + simCount;
+          simRunning = false;
+        }, 700);
+      }
+    }
+    nextStep();
+  };
+  var vdiAuditTab = "all";
+
+  function classifyVdiAudit(actionText, detailText) {
+    var combined = ((actionText || "") + " " + (detailText || "")).toLowerCase();
+    if (
+      combined.indexOf("err") !== -1 ||
+      combined.indexOf("fail") !== -1 ||
+      combined.indexOf("deny") !== -1 ||
+      combined.indexOf("denied") !== -1 ||
+      combined.indexOf("quota") !== -1 ||
+      combined.indexOf("warn") !== -1 ||
+      combined.indexOf("delet") !== -1
+    ) {
+      return { cat: "alert", badgeClass: "vdi-badge-alert" };
+    }
+    if (combined.indexOf("reconcil") !== -1) {
+      return { cat: "reconcile", badgeClass: "vdi-badge-reconcile" };
+    }
+    if (
+      combined.indexOf("vm") !== -1 ||
+      combined.indexOf("reserv") !== -1 ||
+      combined.indexOf("prepar") !== -1 ||
+      combined.indexOf("request") !== -1 ||
+      combined.indexOf("create") !== -1 ||
+      combined.indexOf("ready") !== -1
+    ) {
+      return { cat: "vm", badgeClass: "vdi-badge-vm" };
+    }
+    return { cat: "info", badgeClass: "vdi-badge-info" };
+  }
+
+  function initVdiAuditItems() {
+    document.querySelectorAll("#vdi-audit-stream .vdi-audit-item").forEach(function (el) {
+      var act = el.getAttribute("data-action") || "";
+      var det = el.getAttribute("data-detail") || "";
+      var info = classifyVdiAudit(act, det);
+      el.setAttribute("data-cat", info.cat);
+      var badge = el.querySelector(".vdi-audit-badge");
+      if (badge) {
+        badge.className = "vdi-log-badge " + info.badgeClass + " vdi-audit-badge";
+      }
+    });
+    window.applyVdiAuditFilters();
+  }
+
+  window.setVdiAuditTab = function (tab, btn) {
+    vdiAuditTab = tab;
+    document.querySelectorAll(".vdi-log-tabs .vdi-tab").forEach(function (b) {
+      b.classList.remove("active");
+    });
+    if (btn) btn.classList.add("active");
+    window.applyVdiAuditFilters();
+  };
+
+  window.applyVdiAuditFilters = function () {
+    var inp = document.getElementById("vdi-audit-filter");
+    var q = (inp ? inp.value : "").trim().toLowerCase();
+    var items = Array.prototype.slice.call(document.querySelectorAll("#vdi-audit-stream .vdi-audit-item"));
+    var visible = 0;
+
+    items.forEach(function (el) {
+      var cat = el.getAttribute("data-cat") || "info";
+      var raw = (el.getAttribute("data-raw") || el.textContent || "").toLowerCase();
+      var matchTab = vdiAuditTab === "all" || cat === vdiAuditTab;
+      var matchText = !q || raw.indexOf(q) !== -1;
+      var show = matchTab && matchText;
+      el.style.display = show ? "flex" : "none";
+      if (show) visible++;
+    });
+
+    var counter = document.getElementById("vdi-audit-counter");
+    if (counter) {
+      counter.textContent = visible + " / " + items.length + " eventos";
+    }
+  };
+
+  window.copyVdiAuditLogs = function () {
+    var lines = Array.prototype.slice.call(document.querySelectorAll("#vdi-audit-stream .vdi-audit-item"))
+      .filter(function (el) { return el.style.display !== "none"; })
+      .map(function (el) { return el.getAttribute("data-raw") || el.textContent || ""; });
+    if (!lines.length) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lines.join("\n")).catch(function () {});
+    }
+  };
+
+  window.clearVdiAuditView = function () {
+    document.querySelectorAll("#vdi-audit-stream .vdi-audit-item").forEach(function (el) {
+      el.remove();
+    });
+    var stream = document.getElementById("vdi-audit-stream");
+    if (stream && !document.getElementById("vdi-audit-empty")) {
+      stream.innerHTML = '<div id="vdi-audit-empty" class="vdi-log-line" style="border-left-color:#475569;"><div class="vdi-log-line-left"><span class="vdi-log-badge vdi-badge-info">INFO</span><span class="vdi-log-msg">Visualização de auditoria limpa. Recarregue a página para ler novamente.</span></div></div>';
+    }
+    var counter = document.getElementById("vdi-audit-counter");
+    if (counter) counter.textContent = "0 / 0 eventos";
+  };
+
+  initVdiAuditItems();
+})();
+</script>
+{% endblock %}

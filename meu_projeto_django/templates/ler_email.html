@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Ler E-mail{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-header" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+        <span class="card-title">📬 Detalhes da Mensagem</span>
+        <a href="{% url 'email_view' %}" style="font-size: 0.85rem; text-decoration: none; color: var(--primary);">← Voltar ao Painel</a>
+    </div>
+    
+    <div style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--border);">
+        <p style="margin: 4px 0;"><strong>De:</strong> {{ detalhes.from }}</p>
+        <p style="margin: 4px 0;"><strong>Para:</strong> {{ detalhes.to }}</p>
+        <p style="margin: 4px 0;"><strong>Assunto:</strong> {{ detalhes.subject }}</p>
+        <p style="margin: 4px 0; color: var(--text-muted); font-size: 0.85rem;"><strong>Data:</strong> {{ detalhes.date }}</p>
+    </div>
+
+    <div style="background: #f8fafc; padding: 20px; border-radius: 6px; border: 1px solid var(--border); white-space: pre-wrap; font-family: monospace; font-size: 0.9rem;">
+{{ corpo }}
+    </div>
+</div>
+{% endblock %}

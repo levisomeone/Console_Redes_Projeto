@@ -1,0 +1,33 @@
+# =====================================================================
+# infra/systemd/console-django.service
+# Modelo de /etc/systemd/system/console-django.service (OPCIONAL)
+# Gerado por: sudo bash infra/setup_servidor.sh --systemd
+#   (troca @SERVICE_USER@ e @DJANGO_DIR@ pelos valores reais)
+#
+# No servidor do laboratório o painel é iniciado à mão com runserver
+# (README.md, "Ordem de inicialização"). Esta unidade faz o mesmo de forma
+# automática no boot. É o único processo do projeto: vdi-backend e
+# vdi-drift-service são bibliotecas carregadas dentro dele.
+# =====================================================================
+[Unit]
+Description=Console Redes - painel web Django (meu_projeto_django)
+Documentation=file://@DJANGO_DIR@/../docs/operacao.md
+# Os serviços do sistema que o painel administra sobem antes.
+After=network-online.target named.service kea-dhcp4-server.service apache2.service vsftpd.service postfix.service dovecot.service ssh.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+WorkingDirectory=@DJANGO_DIR@
+# Sem EnvironmentFile: o settings.py lê o .env sozinho (o systemd interpretaria
+# caracteres como \ e aspas de outro jeito).
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@DJANGO_DIR@/venv/bin/python manage.py runserver 0.0.0.0:8000 --noreload
+Restart=on-failure
+RestartSec=5
+SyslogIdentifier=console-django
+
+[Install]
+WantedBy=multi-user.target

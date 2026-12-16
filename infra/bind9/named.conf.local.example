@@ -1,0 +1,19 @@
+// infra/bind9/named.conf.local.example
+// Cópia do /etc/bind/named.conf.local do servidor Debian (BIND 9.20).
+// Destino: /etc/bind/named.conf.local   (dono root:bind, modo 644)
+//
+// Duas zonas autoritativas do laboratório. Os arquivos de zona ficam direto
+// em /etc/bind/ porque é esse o caminho que o painel Django edita
+// (meu_projeto_django/dns_manager/bind_service.py, dicionário ZONES).
+
+zone "empresa.test" {
+	type master;
+	file "/etc/bind/db.empresa.test";
+	allow-transfer { none; };
+};
+
+zone "100.168.192.in-addr.arpa" {
+	type master;
+	file "/etc/bind/db.192.168.100";
+	allow-transfer { none; };
+};

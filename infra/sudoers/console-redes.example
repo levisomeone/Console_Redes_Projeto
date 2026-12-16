@@ -1,0 +1,66 @@
+# =====================================================================
+# infra/sudoers/console-redes.example
+# Modelo de /etc/sudoers.d/console-redes (sem senha para o painel Django)
+#
+# Instalar:  sudo bash infra/setup_servidor.sh --sudoers
+#   O script troca @SERVICE_USER@ (usuário que roda o Django) e
+#   @DJANGO_DIR@ (pasta meu_projeto_django), valida com "visudo -cf" e só
+#   então copia para /etc/sudoers.d/console-redes (modo 440).
+#
+# De onde vem cada linha: são exatamente os comandos que o código chama com
+# "sudo -n" (sem senha):
+#   meu_projeto_django/dns_manager/bind_service.py   -> CR_DNS
+#   meu_projeto_django/dhcp_manager/kea_service.py   -> CR_DHCP
+#
+# Diferenças em relação aos arquivos atuais do servidor
+# (/etc/sudoers.d/django-bind e /etc/sudoers.d/levisomeone-dhcp):
+#   - named-checkzone e named-checkconf estão em /usr/bin no Debian 13
+#     (as regras atuais apontam para /usr/sbin, que não existe);
+#   - "install" e "journalctl" deixam de ser liberados com QUALQUER argumento
+#     (do jeito atual, "sudo install" sobrescreve qualquer arquivo como root);
+#   - "tail -n *" vira "tail -n 40" (o painel sempre pede 40 linhas).
+#
+# Lembrete: no sudoers, comando sem argumentos libera qualquer argumento, e
+# "*" casa com qualquer texto, inclusive espaços. Por isso só há um curinga,
+# no nome do backup da zona (veja a nota em CR_DNS_ROLLBACK).
+#
+# Fora daqui: as abas SSH e Logs (core/views.py) entram por SSH no próprio
+# servidor e usam "sudo -S" com a senha do usuário (grupo sudo). Isso não
+# depende deste arquivo; veja docs/operacao.md, seção de segurança.
+# =====================================================================
+
+# --- DNS (BIND9): validar, gravar e recarregar as duas zonas ------------
+Cmnd_Alias CR_DNS = \
+    /usr/bin/named-checkzone empresa.test /tmp/db.empresa.test.candidate, \
+    /usr/bin/named-checkzone 100.168.192.in-addr.arpa /tmp/db.192.168.100.candidate, \
+    /usr/bin/named-checkconf /etc/bind/named.conf, \
+    /usr/bin/install -o root -g bind -m 644 /tmp/db.empresa.test.candidate /etc/bind/db.empresa.test, \
+    /usr/bin/install -o root -g bind -m 644 /tmp/db.192.168.100.candidate /etc/bind/db.192.168.100, \
+    /usr/bin/systemctl reload named, \
+    /usr/bin/systemctl is-active named, \
+    /usr/bin/journalctl -u named -n 15 --no-pager -o short
+
+# Volta automática ao backup quando o named-checkconf falha depois da gravação.
+# O nome do backup leva data e hora (db.empresa.test.AAAAMMDD_HHMMSS.bak),
+# por isso o curinga. O destino continua fixo.
+Cmnd_Alias CR_DNS_ROLLBACK = \
+    /usr/bin/install -o root -g bind -m 644 @DJANGO_DIR@/dns_backup/db.empresa.test.*.bak /etc/bind/db.empresa.test, \
+    /usr/bin/install -o root -g bind -m 644 @DJANGO_DIR@/dns_backup/db.192.168.100.*.bak /etc/bind/db.192.168.100
+
+# --- DHCP (Kea): ler, validar, gravar e reiniciar ------------------------
+# Obs.: "sudo kea-dhcp4 -t" roda como root e o AppArmor do Kea barra a
+# leitura do arquivo ("Unable to open file"). Por isso o kea_service.py testa
+# primeiro SEM sudo, como o usuário da aplicação no grupo _kea (o
+# setup_servidor.sh --sudoers faz o usermod). A regra abaixo fica como
+# segunda tentativa, para sistemas sem AppArmor.
+Cmnd_Alias CR_DHCP = \
+    /usr/bin/cat /etc/kea/kea-dhcp4.conf, \
+    /usr/bin/cat /var/lib/kea/kea-leases4.csv, \
+    /usr/bin/tail -n 40 /var/log/kea/kea-dhcp4.log, \
+    /usr/sbin/kea-dhcp4 -t /etc/kea/kea-dhcp4.conf, \
+    /usr/bin/install -o root -g _kea -m 640 /tmp/kea-dhcp4.conf.django.tmp /etc/kea/kea-dhcp4.conf, \
+    /usr/bin/install -o root -g _kea -m 640 /tmp/kea-dhcp4.conf.restore.tmp /etc/kea/kea-dhcp4.conf, \
+    /usr/bin/systemctl restart kea-dhcp4-server, \
+    /usr/bin/systemctl is-active kea-dhcp4-server
+
+@SERVICE_USER@ ALL=(root) NOPASSWD: CR_DNS, CR_DNS_ROLLBACK, CR_DHCP

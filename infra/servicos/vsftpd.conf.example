@@ -1,0 +1,31 @@
+# =====================================================================
+# infra/servicos/vsftpd.conf.example
+# Cópia (sem comentários originais) do /etc/vsftpd.conf do servidor.
+# Destino: /etc/vsftpd.conf   - instalado por setup_servidor.sh --servicos
+#
+# Usado pela aba "Arquivos" do painel: o Django envia o arquivo por FTP
+# (127.0.0.1:21, usuário/senha FTP_USER/FTP_PASS do .env) e ele cai direto
+# em /var/www/html, publicado pelo Apache na porta 80.
+# =====================================================================
+listen=YES
+listen_ipv6=NO
+anonymous_enable=NO
+local_enable=YES
+write_enable=YES
+# Todo usuário local entra direto na pasta do site.
+local_root=/var/www/html
+chroot_local_user=YES
+allow_writeable_chroot=YES
+# Modo passivo para clientes da rede "lab".
+pasv_enable=YES
+pasv_min_port=30000
+pasv_max_port=30010
+# Só os usuários listados em /etc/vsftpd.user_list podem entrar.
+userlist_enable=YES
+userlist_deny=NO
+userlist_file=/etc/vsftpd.user_list
+secure_chroot_dir=/var/run/vsftpd/empty
+pam_service_name=vsftpd
+xferlog_enable=YES
+local_umask=022
+anon_upload_enable=NO

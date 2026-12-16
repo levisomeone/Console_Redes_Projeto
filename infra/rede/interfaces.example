@@ -1,0 +1,35 @@
+# =====================================================================
+# infra/rede/interfaces.example
+# Modelo de /etc/network/interfaces do servidor (VM "Debianuse", Debian 13, ifupdown)
+#
+# Placa 1  enp0s3  NAT        -> internet/apt + redirecionamento SSH 2222->22
+# Placa 2  enp0s8  intnet lab -> 192.168.100.10/24 (DNS, DHCP, painel para os clientes)
+# Placa 3  enp0s9  host-only  -> 192.168.56.10/24  (VS Code Remote-SSH e painel a partir do Windows)
+#
+# Confira os nomes das placas com:  ip -br link
+# Aplicar:  sudo systemctl restart networking
+#
+# Diferença para o arquivo do servidor: lá o bloco da enp0s9 aparece duas
+# vezes (uma com "auto", outra com "allow-hotplug"). Aqui ficou um só.
+# =====================================================================
+
+source /etc/network/interfaces.d/*
+
+# Loopback
+auto lo
+iface lo inet loopback
+
+# Placa 1 - NAT (endereço 10.0.2.15 entregue pelo DHCP do VirtualBox)
+allow-hotplug enp0s3
+iface enp0s3 inet dhcp
+iface enp0s3 inet6 auto
+
+# Placa 2 - rede interna "lab" (sem gateway: a saída para a internet é a NAT)
+auto enp0s8
+iface enp0s8 inet static
+	address 192.168.100.10/24
+
+# Placa 3 - host-only (o Windows é 192.168.56.1)
+auto enp0s9
+iface enp0s9 inet static
+	address 192.168.56.10/24

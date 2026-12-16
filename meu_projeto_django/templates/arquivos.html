@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Gestão de Arquivos FTP & Apache{% endblock %}
+{% block content %}
+<div class="card-header" style="margin-bottom: 20px;">
+    <div>
+        <h1 style="font-size: 1.3rem; margin-bottom: 4px;">Gestão de Arquivos do Servidor</h1>
+        <p style="color: var(--text-muted); font-size: 0.85rem;">Ambiente Debian (192.168.100.10) · Diretório raiz do Apache: <code>/var/www/html</code></p>
+    </div>
+</div>
+
+<!-- Zona Drag and Drop integrada com FTP -->
+<div class="card">
+    <div class="card-header"><span class="card-title">📥 Enviar Novo Arquivo via FTP (`vsftpd`)</span></div>
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="upload-dropzone">
+            <svg width="36" height="36" fill="none" stroke="#2563eb" stroke-width="2" viewBox="0 0 24 24" style="margin: 0 auto 8px auto; display:block;"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            <strong style="color: var(--text-main);">Arraste os seus arquivos para aqui ou clique para selecionar</strong>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">O envio é autenticado via <code>ftplib</code> diretamente para o servidor FTP local.</p>
+            <input type="file" name="file" required onchange="this.form.submit()">
+        </div>
+    </form>
+</div>
+
+<!-- Tabela de Listagem de Ficheiros do Apache -->
+<div class="card">
+    <div class="card-header"><span class="card-title">📂 Ficheiros Ativos em `/var/www/html`</span></div>
+    <table>
+        <thead>
+            <tr>
+                <th>Nome do Ficheiro</th>
+                <th>Tamanho</th>
+                <th>Última Modificação</th>
+                <th style="text-align: right;">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+    {% for f in files %}
+    <tr>
+        <td><strong>{{ f.name }}</strong></td>
+        <td style="color: var(--text-muted);">{{ f.size }}</td>
+        <td style="color: var(--text-muted);">{{ f.modified }}</td>
+        <td style="text-align: right;">
+            <div style="display: inline-flex; gap: 8px; align-items: center;">
+                <!-- 1. Abrir/Pré-visualizar em nova aba -->
+                <a href="http://192.168.100.10/{{ f.name }}" target="_blank" style="background: #eff6ff; color: var(--primary); padding: 6px 12px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.8rem;">
+                    👁️ Ver
+                </a>
+    
+                <!-- 2. Forçar download -->
+                <!-- 2. Forçar download -->
+                <a href="{% url 'baixar_arquivo' f.name %}" style="background: #f1f5f9; border: 1px solid var(--border); color: var(--text-main); padding: 6px 12px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.8rem;">
+                    📥 Baixar
+                </a>
+            </div>
+        </td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 30px;">Nenhum ficheiro encontrado no diretório do servidor.</td>
+    </tr>
+    {% endfor %}
+</tbody>
+    </table>
+</div>
+{% endblock %}

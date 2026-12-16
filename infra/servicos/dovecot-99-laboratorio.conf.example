@@ -1,0 +1,19 @@
+# =====================================================================
+# infra/servicos/dovecot-99-laboratorio.conf.example
+# Cópia do /etc/dovecot/conf.d/99-laboratorio.conf (Dovecot 2.4, Debian 13).
+# Destino: /etc/dovecot/conf.d/99-laboratorio.conf
+#
+# IMAP sem TLS e com senha em texto aberto, aceitável só no laboratório
+# isolado (rede interna "lab" e loopback). Veja docs/infraestrutura.md.
+# =====================================================================
+protocols = imap
+listen = 127.0.0.1, 192.168.100.10
+mail_driver = maildir
+# Igual ao servidor. O 10-mail.conf do Debian usa %{home}/Maildir, que é onde
+# o Postfix entrega (home_mailbox = Maildir/). Se a aba E-mail não mostrar
+# mensagens numa instalação nova, troque a linha abaixo por:
+#   mail_path = %{home}/Maildir
+mail_path = /Maildir
+auth_mechanisms = plain login
+auth_allow_cleartext = yes
+ssl = no

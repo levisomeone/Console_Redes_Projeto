@@ -1,0 +1,568 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Console de Serviços - Debian{% endblock %}</title>
+    <style>
+        :root {
+            --sidebar-bg: #29352e;       
+            --sidebar-hover: #37473e;
+            --sidebar-text: #a3b8ad;
+            --sidebar-active-text: #ffffff;
+            --body-bg: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --success: #10b981;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--body-bg); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+        .sidebar { width: 260px; background: var(--sidebar-bg); color: #fff; display: flex; flex-direction: column; padding: 20px 15px; box-shadow: 4px 0 15px rgba(0,0,0,0.05); border-right: 1px solid #1f2b24; }
+        
+        .sidebar-brand { font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 25px; display: flex; align-items: center; gap: 12px; padding: 10px; background: rgba(255, 255, 255, 0.04); border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); }
+        .sidebar-brand img { width: 38px; height: 38px; object-fit: contain; border-radius: 6px; }
+        .sidebar-brand .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+        .sidebar-brand .brand-title { font-size: 0.88rem; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
+        .sidebar-brand .brand-subtitle { font-size: 0.68rem; color: #86efac; font-weight: 500; text-transform: uppercase; letter-spacing: 0.8px; }
+        
+        .sidebar-menu { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+        .sidebar a { color: var(--sidebar-text); text-decoration: none; padding: 11px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; transition: 0.2s; display: flex; align-items: center; gap: 12px; }
+        .sidebar a:hover, .sidebar a.active { background: var(--sidebar-hover); color: var(--sidebar-active-text); }
+        .sidebar a.active { border-left: 4px solid #4ade80; } /* Destaque verde combinando com a logo */
+
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        
+        header { background: var(--card-bg); padding: 16px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 30; }
+        .header-title { font-size: 1.1rem; font-weight: 600; color: var(--text-main); }
+        .header-right { display: flex; align-items: center; gap: 15px; }
+
+        .header-item-wrap { position: relative; }
+        .server-pill { background: #f8fafc; border: 1px solid var(--border); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer; transition: 0.2s; }
+        .server-pill:hover { background: #f1f5f9; border-color: #cbd5e1; }
+        .server-pill .dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; }
+        
+        .user-dropdown { font-size: 0.9rem; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 6px; background: #f1f5f9; border: 1px solid transparent; padding: 6px 12px; border-radius: 6px; transition: 0.2s; }
+        .user-dropdown.is-clickable { cursor: pointer; }
+        .user-dropdown.is-clickable:hover { background: #e2e8f0; border-color: #cbd5e1; }
+
+        .btn-logout { color: #dc2626; text-decoration: none; font-weight: 600; font-size: 0.85rem; padding: 6px 10px; background: #fee2e2; border-radius: 6px; transition: 0.2s; }
+        .btn-logout:hover { background: #fecaca; }
+
+        /* Popovers do Header */
+        .header-popover {
+            display: none;
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 310px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            padding: 16px;
+            z-index: 60;
+            text-align: left;
+        }
+        .header-popover.open { display: block; }
+
+        .popover-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .popover-badge {
+            font-size: 0.72rem;
+            background: #dcfce7;
+            color: #166534;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .ip-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.82rem;
+        }
+        .ip-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 8px 10px;
+            border-radius: 8px;
+        }
+        .ip-code { font-family: monospace; font-weight: 700; color: #0f172a; }
+        .ip-meta { color: var(--text-muted); font-size: 0.75rem; }
+
+        /* Card de Perfil Admin */
+        .admin-profile-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .admin-avatar-box {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #e2e8f0;
+            border: 2px solid #29352e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #29352e;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+        .admin-avatar-box:hover {
+            transform: scale(1.04);
+            border-color: var(--primary);
+        }
+        .admin-avatar-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .admin-info-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 0.82rem;
+        }
+        .admin-nick { font-weight: 700; color: #0f172a; font-size: 0.9rem; }
+        .admin-sub { color: var(--text-muted); font-family: monospace; font-size: 0.76rem; }
+
+        .social-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .social-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            transition: 0.15s;
+        }
+        .social-btn.gmail-btn {
+            background: #fef2f2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+        .social-btn.gmail-btn:hover { background: #fee2e2; }
+        .social-btn.github-btn {
+            background: #f8fafc;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+        .social-btn.github-btn:hover { background: #e2e8f0; }
+
+        /* Card de Identificação do Aluno / Leitor */
+        .reader-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .reader-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .reader-field label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .reader-field input {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            font-size: 0.84rem;
+            color: var(--text-main);
+            background: #f8fafc;
+        }
+        .reader-field input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #ffffff;
+        }
+        .reader-save-btn {
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .reader-save-btn:hover {
+            filter: brightness(0.95);
+        }
+        .reader-status-msg {
+            font-size: 0.75rem;
+            color: #166534;
+            min-height: 16px;
+        }
+
+        .content { padding: 25px 30px; max-width: 1450px; width: 100%; margin: 0 auto; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 20px; }
+        .stat-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+        .stat-header { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 10px; }
+        .stat-value { font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin-bottom: 8px; }
+        .progress-container { width: 100%; height: 5px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--primary); border-radius: 3px; }
+
+        .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); margin-bottom: 20px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .card-title { font-size: 1rem; font-weight: 600; color: var(--text-main); }
+
+        .chart-box { height: 130px; width: 100%; display: flex; align-items: flex-end; position: relative; padding-top: 10px; }
+        .chart-legend { display: flex; gap: 15px; font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        th { background: #f8fafc; color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+        tr:hover { background: #f8fafc; }
+        .status-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.85rem; color: #166534; }
+        .status-badge span { width: 7px; height: 7px; background: var(--success); border-radius: 50%; }
+
+        .terminal-panel { background: #0b0f19; color: #38bdf8; font-family: 'Courier New', Courier, monospace; padding: 15px; border-radius: 8px; font-size: 0.82rem; height: 180px; overflow-y: auto; border: 1px solid #1e293b; }
+        .log-row { display: flex; gap: 10px; margin-bottom: 5px; }
+        .log-time { color: #64748b; }
+        .log-tag { color: #a78bfa; font-weight: bold; }
+        .log-text { color: #cbd5e1; }
+
+        .upload-dropzone { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 25px; text-align: center; background: #fafafa; cursor: pointer; position: relative; transition: 0.2s; }
+        .upload-dropzone:hover { border-color: var(--primary); background: #f0f6ff; }
+        .upload-dropzone input { position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+
+        .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-weight: 500; font-size: 0.9rem; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <img src="{% static 'images/logo.png' %}" alt="LEVISOMEONE">
+            <div class="brand-text">
+                <span class="brand-title">LEVISOMEONE</span>
+                <span class="brand-subtitle" style="color: #4ade80;">Console Debian</span>
+            </div>
+        </div>
+        <div class="sidebar-menu">
+            <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                📊 Visão geral
+            </a>
+
+            {% if request.user.username != 'leitor1' %}
+                <a href="{% url 'arquivos' %}" class="{% if request.resolver_match.url_name == 'arquivos' %}active{% endif %}">
+                    📁 Gestão FTP / Apache
+                </a>
+                <a href="{% url 'servicos' %}" class="{% if request.resolver_match.url_name == 'servicos' %}active{% endif %}">
+                    🛠️ Serviços Core
+                </a>
+                <a href="{% url 'ssh_view' %}" class="{% if request.resolver_match.url_name == 'ssh_view' %}active{% endif %}">
+                    ⚡ Acesso SSH
+                </a>
+                <a href="{% url 'logs_tecnicos' %}" class="{% if request.resolver_match.url_name == 'logs_tecnicos' %}active{% endif %}">
+                    📜 Logs técnicos
+                </a>
+                <a href="{% url 'dns_console' %}" class="{% if request.resolver_match.url_name == 'dns_console' %}active{% endif %}">
+                    🌐 DNS (BIND 9)
+                </a>
+                <a href="{% url 'dhcp_manager:dhcp_console' %}" class="{% if request.resolver_match.url_name == 'dhcp_console' %}active{% endif %}">
+                    📡 DHCP (Kea)
+                </a>
+            {% endif %}
+
+            {% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}
+                <a href="{% url 'drift_page' %}" class="{% if request.resolver_match.url_name == 'drift_page' %}active{% endif %}">
+                    🛡️ Integridade & Drift
+                </a>
+                <a href="{% url 'labs_page' %}" class="{% if request.resolver_match.url_name == 'labs_page' %}active{% endif %}">
+                    🖥️ Laboratórios VDI
+                </a>
+            {% endif %}
+
+            <a href="{% url 'email_view' %}" class="{% if request.resolver_match.url_name == 'email_view' %}active{% endif %}">
+                ✉️ E-mail (Postfix)
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-content">
+        <header>
+            <div class="header-title">Console Integrado de Serviços <span style="color: var(--text-muted); font-size: 0.85rem; font-weight: normal; margin-left: 10px;">N2 · Debian Environment</span></div>
+            <div class="header-right">
+                <!-- Botão Debian clicável -> IPs conectados do sistema -->
+                <div class="header-item-wrap">
+                    <button type="button" id="btn-debian-ips" class="server-pill" onclick="toggleHeaderPopover('popover-debian-ips', event)">
+                        <div class="dot"></div> Debian · 192.168.100.10
+                    </button>
+                    <div id="popover-debian-ips" class="header-popover">
+                        <div class="popover-title">
+                            <span>IPs do Sistema / Conectados</span>
+                            <span class="popover-badge">Online</span>
+                        </div>
+                        <div class="ip-list">
+                            <div class="ip-row">
+                                <div>
+                                    <div class="ip-code">192.168.100.10</div>
+                                    <div class="ip-meta">Host Debian Principal</div>
+                                </div>
+                                <span class="ip-meta">Servidor</span>
+                            </div>
+                            <div class="ip-row">
+                                <div>
+                                    <div class="ip-code">{{ request.META.REMOTE_ADDR|default:"127.0.0.1" }}</div>
+                                    <div class="ip-meta">Sessão / Cliente Atual</div>
+                                </div>
+                                <span class="ip-meta">Ativo</span>
+                            </div>
+                            <div class="ip-row">
+                                <div>
+                                    <div class="ip-code">127.0.0.1</div>
+                                    <div class="ip-meta">Loopback Localhost</div>
+                                </div>
+                                <span class="ip-meta">Local</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Perfil / Usuário -->
+                <div class="header-item-wrap">
+                    {% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}
+                        <button type="button" id="btn-admin-profile" class="user-dropdown is-clickable" onclick="toggleHeaderPopover('popover-admin-profile', event)">
+                            👤 Administrador
+                        </button>
+                        <div id="popover-admin-profile" class="header-popover">
+                            <div class="admin-profile-top">
+                                <div class="admin-avatar-box" title="Escolher foto do computador" onclick="triggerAdminAvatarPicker(event)">
+                                    <img id="admin-avatar-img" src="{% static 'images/avatar_admin.png' %}" alt="Admin" onerror="this.style.display='none'; document.getElementById('admin-avatar-fallback').style.display='flex';">
+                                    <span id="admin-avatar-fallback" style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">ADM</span>
+                                </div>
+                                <input type="file" id="admin-avatar-input" accept="image/*" style="display: none;" onchange="handleAdminAvatarChange(event)">
+                                <div class="admin-info-lines">
+                                    <span class="admin-nick">@{{ request.user.username|default:"pedro2admin" }}</span>
+                                    <span class="admin-sub">Debian user: pedro2</span>
+                                    <span class="admin-sub">Host: 192.168.100.10</span>
+                                </div>
+                            </div>
+
+                            <div class="social-actions">
+                                <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer" class="social-btn gmail-btn" title="Abrir Gmail">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/>
+                                    </svg>
+                                    Gmail
+                                </a>
+
+                                <a href="https://github.com/levisomeone" target="_blank" rel="noopener noreferrer" class="social-btn github-btn" title="Abrir GitHub do Projeto">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                                    </svg>
+                                    GitHub
+                                </a>
+                            </div>
+                        </div>
+                    {% elif request.user.username == 'leitor1' %}
+                        <button type="button" id="btn-reader-profile" class="user-dropdown is-clickable" onclick="toggleHeaderPopover('popover-reader-profile', event)">
+                            👤 <span id="reader-header-label">Aluno / Leitor</span>
+                        </button>
+                        <div id="popover-reader-profile" class="header-popover">
+                            <div class="popover-title">
+                                <span>Identificação do Leitor</span>
+                                <span class="popover-badge">@leitor1</span>
+                            </div>
+                            <form class="reader-form" onsubmit="saveReaderInfo(event)">
+                                <div class="reader-field">
+                                    <label for="reader-name-input">Nome do leitor</label>
+                                    <input type="text" id="reader-name-input" placeholder="Ex.: Maria Silva">
+                                </div>
+                                <div class="reader-field">
+                                    <label for="reader-matricula-input">Matrícula</label>
+                                    <input type="text" id="reader-matricula-input" placeholder="Ex.: 20261001">
+                                </div>
+                                <button type="submit" class="reader-save-btn">Salvar identificação</button>
+                                <div id="reader-status-msg" class="reader-status-msg"></div>
+                            </form>
+                        </div>
+                    {% else %}
+                        <div class="user-dropdown">
+                            👤 
+                            {% if request.user.username == 'operador1' %}
+                                Operador
+                            {% else %}
+                                {{ request.user.username }}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <a href="/admin/logout/" class="btn-logout">Sair</a>
+            </div>
+        </header>
+
+        <div class="content">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_AVATAR_STORAGE_KEY = 'console_admin_avatar_v1';
+        const READER_INFO_STORAGE_KEY = 'console_leitor_info_v1';
+
+        function toggleHeaderPopover(targetId, event) {
+            event.stopPropagation();
+            document.querySelectorAll('.header-popover').forEach(pop => {
+                if (pop.id !== targetId) pop.classList.remove('open');
+            });
+            const el = document.getElementById(targetId);
+            if (el) el.classList.toggle('open');
+        }
+
+        function triggerAdminAvatarPicker(event) {
+            event.stopPropagation();
+            const input = document.getElementById('admin-avatar-input');
+            if (input) input.click();
+        }
+
+        function handleAdminAvatarChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const dataUrl = e.target.result;
+                applyAdminAvatar(dataUrl);
+                try {
+                    localStorage.setItem(ADMIN_AVATAR_STORAGE_KEY, dataUrl);
+                } catch (err) {
+                    console.warn('Não foi possível salvar a imagem no localStorage:', err);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function applyAdminAvatar(dataUrl) {
+            const img = document.getElementById('admin-avatar-img');
+            const fallback = document.getElementById('admin-avatar-fallback');
+            if (!img || !dataUrl) return;
+
+            img.src = dataUrl;
+            img.style.display = 'block';
+            if (fallback) fallback.style.display = 'none';
+        }
+
+        function applyReaderHeaderLabel(info) {
+            const labelEl = document.getElementById('reader-header-label');
+            if (!labelEl) return;
+
+            const nome = (info && info.nome) ? info.nome.trim() : '';
+            const matricula = (info && info.matricula) ? info.matricula.trim() : '';
+
+            if (nome && matricula) {
+                labelEl.textContent = `${nome} (${matricula})`;
+            } else if (nome) {
+                labelEl.textContent = nome;
+            } else if (matricula) {
+                labelEl.textContent = `Leitor · ${matricula}`;
+            } else {
+                labelEl.textContent = 'Aluno / Leitor';
+            }
+        }
+
+        function saveReaderInfo(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('reader-name-input');
+            const matInput = document.getElementById('reader-matricula-input');
+            const msgEl = document.getElementById('reader-status-msg');
+
+            const info = {
+                nome: nameInput ? nameInput.value.trim() : '',
+                matricula: matInput ? matInput.value.trim() : ''
+            };
+
+            try {
+                localStorage.setItem(READER_INFO_STORAGE_KEY, JSON.stringify(info));
+            } catch (err) {
+                console.warn('Erro ao salvar identificação do leitor:', err);
+            }
+
+            applyReaderHeaderLabel(info);
+            if (msgEl) {
+                msgEl.textContent = 'Identificação registrada na sessão.';
+                setTimeout(() => { msgEl.textContent = ''; }, 2500);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            try {
+                const savedAvatar = localStorage.getItem(ADMIN_AVATAR_STORAGE_KEY);
+                if (savedAvatar) applyAdminAvatar(savedAvatar);
+            } catch (err) {
+                console.warn('Erro ao ler avatar salvo:', err);
+            }
+
+            try {
+                const rawReader = localStorage.getItem(READER_INFO_STORAGE_KEY);
+                if (rawReader) {
+                    const info = JSON.parse(rawReader);
+                    const nameInput = document.getElementById('reader-name-input');
+                    const matInput = document.getElementById('reader-matricula-input');
+                    if (nameInput && info.nome) nameInput.value = info.nome;
+                    if (matInput && info.matricula) matInput.value = info.matricula;
+                    applyReaderHeaderLabel(info);
+                }
+            } catch (err) {
+                console.warn('Erro ao ler identificação do leitor:', err);
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.header-item-wrap')) {
+                document.querySelectorAll('.header-popover').forEach(pop => pop.classList.remove('open'));
+            }
+        });
+    </script>
+</body>
+</html>

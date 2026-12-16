@@ -1,0 +1,9 @@
+# requirements.txt - meu_projeto_django (painel web do Console Redes)
+# Dependências diretas, com as versões do venv do servidor Debian 13 (Python 3.13.5).
+# Instalar: infra/setup_servidor.sh --venvs (cria meu_projeto_django/venv)
+#   ou à mão: python3 -m venv venv && venv/bin/pip install -r requirements.txt
+# vdi-backend e vdi-drift-service só usam a biblioteca padrão e rodam dentro deste venv.
+Django==6.1.3
+paramiko==5.1.0
+psutil==7.2.2
+requests==2.34.2

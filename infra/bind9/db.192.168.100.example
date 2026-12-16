@@ -1,0 +1,14 @@
+; infra/bind9/db.192.168.100.example
+; Zona reversa 100.168.192.in-addr.arpa - cópia do /etc/bind/db.192.168.100.
+; Destino: /etc/bind/db.192.168.100   (dono root:bind, modo 644)
+; Também é editada pela aba "DNS" do painel (registros PTR).
+$TTL    86400
+@       IN      SOA     ns1.empresa.test. admin.empresa.test. (
+                    2026113001
+                    3600
+                    1800
+                    604800
+                    86400 )
+
+@       IN      NS      ns1.empresa.test.
+10      IN      PTR     ns1.empresa.test.

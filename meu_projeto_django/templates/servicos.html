@@ -1,0 +1,399 @@
+{% extends 'base.html' %}
+{% block title %}Diagnóstico de Serviços Core{% endblock %}
+{% block content %}
+<style>
+    .print-only-header {
+        display: none;
+    }
+
+    @media print {
+        .sidebar,
+        header,
+        .no-print,
+        button {
+            display: none !important;
+        }
+
+        body,
+        .main-content,
+        .content {
+            display: block !important;
+            height: auto !important;
+            overflow: visible !important;
+            background: #ffffff !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: 100% !important;
+        }
+
+        .print-only-header {
+            display: block !important;
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #1e293b;
+        }
+
+        .card {
+            break-inside: avoid;
+            box-shadow: none !important;
+            border: 1px solid #cbd5e1 !important;
+            margin-bottom: 14px !important;
+        }
+    }
+</style>
+
+<div id="servicos-root"
+     data-is-admin="{% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}true{% else %}false{% endif %}"
+     data-is-op="{% if request.user.username != 'leitor1' %}true{% else %}false{% endif %}">
+
+    <div class="print-only-header">
+        <h1 style="font-size: 1.4rem; color: #0f172a; margin-bottom: 4px;">Relatório de Diagnóstico Global — Console Debian</h1>
+        <p style="font-size: 0.85rem; color: #475569; margin: 0;">
+            Host: Debian (192.168.100.10) |
+            Perfil:
+            {% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}
+                Administrador
+            {% elif request.user.username == 'operador1' %}
+                Operador
+            {% else %}
+                {{ request.user.username }}
+            {% endif %} |
+            Emitido em: <span id="print-timestamp">--</span>
+        </p>
+    </div>
+
+    <div class="card-header no-print" style="margin-bottom: 20px;">
+        <div>
+            <h1 style="font-size: 1.3rem; margin-bottom: 4px;">Diagnóstico Avançado de Serviços Core</h1>
+            <p style="color: var(--text-muted); font-size: 0.85rem;">Auditoria em tempo real dos daemons no Debian (192.168.100.10)</p>
+        </div>
+        <div>
+            <button type="button" onclick="executarDiagnosticoGlobal()" style="background: var(--primary); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">🔄 Executar Diagnóstico Global</button>
+        </div>
+    </div>
+
+    <!-- Grelha de Cartões Individuais para os Serviços -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 25px;">
+        
+        <!-- Apache (HTTP) -->
+        <div class="card" style="margin-bottom: 0; border-top: 4px solid var(--primary);">
+            <div class="card-header" style="margin-bottom: 12px;">
+                <span class="card-title">🌐 Apache (HTTP)</span>
+                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Porta 80</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Estado Operacional:</span>
+                    <span id="srv-http-status" style="font-weight: 600;">A verificar...</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Latência / Resposta:</span>
+                    <span id="srv-http-latency" style="font-weight: 600; color: var(--primary);">-- ms</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Código HTTP:</span>
+                    <span id="srv-http-code" style="font-weight: 600;">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- vsftpd (FTP) -->
+        <div class="card" style="margin-bottom: 0; border-top: 4px solid #10b981;">
+            <div class="card-header" style="margin-bottom: 12px;">
+                <span class="card-title">📁 vsftpd (FTP)</span>
+                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Porta 21</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Estado Operacional:</span>
+                    <span id="srv-ftp-status" style="font-weight: 600;">A verificar...</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Conta de Acesso:</span>
+                    <span style="font-weight: 600; font-family: monospace;">pedro2</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Diretoria Alvo:</span>
+                    <span style="font-weight: 600; font-family: monospace;">/var/www/html</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Postfix (SMTP) -->
+        <div class="card" style="margin-bottom: 0; border-top: 4px solid #f59e0b;">
+            <div class="card-header" style="margin-bottom: 12px;">
+                <span class="card-title">✉️ Postfix (SMTP)</span>
+                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Porta 25</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Estado Operacional:</span>
+                    <span id="srv-smtp-status" style="font-weight: 600;">A verificar...</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Domínio Virtual:</span>
+                    <span style="font-weight: 600; font-family: monospace;">mail.empresa.test</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Protocolo:</span>
+                    <span style="font-weight: 600;">SMTP / Maildir</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- OpenSSH (SSH) -->
+        <div class="card" style="margin-bottom: 0; border-top: 4px solid #0ea5e9;">
+            <div class="card-header" style="margin-bottom: 12px;">
+                <span class="card-title">🔒 OpenSSH (SSH)</span>
+                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Porta 22</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Estado Operacional:</span>
+                    <span id="srv-ssh-status" style="font-weight: 600;">A verificar...</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Acesso Remoto:</span>
+                    <span style="font-weight: 600;">Ativo e Seguro</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Autenticação:</span>
+                    <span style="font-weight: 600;">Chaves / Password</span>
+                </div>
+            </div>
+        </div>
+
+        {% if request.user.username != 'leitor1' %}
+        <!-- DNS (BIND 9) — Visível para Admin e Operador -->
+        <div class="card" style="margin-bottom: 0; border-top: 4px solid #6366f1;">
+            <div class="card-header" style="margin-bottom: 12px;">
+                <span class="card-title">🌐 DNS (BIND 9)</span>
+                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Porta 53</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Estado Operacional:</span>
+                    <span id="srv-dns-status" style="font-weight: 600; color: var(--success);">● Monitorado</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Resolução:</span>
+                    <span style="font-weight: 600; font-family: monospace;">BIND 9 / Zonas</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Console:</span>
+                    <a href="{% url 'dns_console' %}" style="font-weight: 600; color: var(--primary); text-decoration: none;">Abrir DNS</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- DHCP (Kea) — Visível para Admin e Operador -->
+        <div class="card" style="margin-bottom: 0; border-top: 4px solid #14b8a6;">
+            <div class="card-header" style="margin-bottom: 12px;">
+                <span class="card-title">📡 DHCP (Kea)</span>
+                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Porta 67</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Estado Operacional:</span>
+                    <span id="srv-dhcp-status" style="font-weight: 600; color: var(--success);">● Monitorado</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Escopo / Leases:</span>
+                    <span style="font-weight: 600; font-family: monospace;">Kea DHCPv4</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Console:</span>
+                    <a href="{% url 'dhcp_manager:dhcp_console' %}" style="font-weight: 600; color: var(--primary); text-decoration: none;">Abrir DHCP</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}
+        <!-- Integridade & Drift — Exclusivo Admin -->
+        <div class="card" style="margin-bottom: 0; border-top: 4px solid #8b5cf6;">
+            <div class="card-header" style="margin-bottom: 12px;">
+                <span class="card-title">🛡️ Integridade & Drift</span>
+                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Admin</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Baseline / Config:</span>
+                    <span id="srv-drift-status" style="font-weight: 600; color: var(--success);">● Verificação Ativa</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Escopo:</span>
+                    <span style="font-weight: 600;">Arquivos & Desvios</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Painel:</span>
+                    <a href="{% url 'drift_page' %}" style="font-weight: 600; color: var(--primary); text-decoration: none;">Abrir Drift</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Laboratórios VDI — Exclusivo Admin -->
+        <div class="card" style="margin-bottom: 0; border-top: 4px solid #ec4899;">
+            <div class="card-header" style="margin-bottom: 12px;">
+                <span class="card-title">🖥️ Laboratórios VDI</span>
+                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Admin</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Ambiente VDI:</span>
+                    <span id="srv-vdi-status" style="font-weight: 600; color: var(--success);">● Disponível</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Gestão:</span>
+                    <span style="font-weight: 600;">Labs & Auditoria</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: var(--text-muted);">Painel:</span>
+                    <a href="{% url 'labs_page' %}" style="font-weight: 600; color: var(--primary); text-decoration: none;">Abrir VDI</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Registo de Logs e Auditoria dos Serviços -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">📋 Relatório de Diagnóstico Detalhado</span>
+            <span style="font-size: 0.85rem; color: var(--text-muted);" id="last-update-time">Última verificação: --:--:--</span>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Serviço / Módulo</th>
+                    <th>Porta / Escopo</th>
+                    <th>Estado</th>
+                    <th>Detalhes Técnicos / Resposta</th>
+                    <th class="no-print">Ações Disponíveis</th>
+                </tr>
+            </thead>
+            <tbody id="detailed-services-tbody">
+                <!-- Preenchido via JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- Script de Atualização -->
+<script>
+const servicosRootEl = document.getElementById('servicos-root');
+const IS_ADMIN_USER = servicosRootEl ? servicosRootEl.dataset.isAdmin === 'true' : false;
+const IS_OPERATOR_OR_ADMIN = servicosRootEl ? servicosRootEl.dataset.isOp === 'true' : false;
+const FTP_ACCOUNT_NAME = (typeof FTP_USER !== 'undefined' && FTP_USER) ? FTP_USER : 'pedro2';
+
+function loadServicesData() {
+    return fetch("{% url 'api_stats' %}")
+        .then(res => res.json())
+        .then(data => {
+            if(data.error) return data;
+
+            document.getElementById('last-update-time').innerText = 'Última verificação: ' + data.timestamp;
+            const printTs = document.getElementById('print-timestamp');
+            if (printTs) printTs.innerText = data.timestamp + ' (' + new Date().toLocaleDateString('pt-BR') + ')';
+
+            let tbody = document.getElementById('detailed-services-tbody');
+            tbody.innerHTML = '';
+
+            // Atualizar os cartões individuais dos serviços base
+            (data.services || []).forEach(srv => {
+                let activeHtml = srv.active 
+                    ? '<span style="color: var(--success); font-weight:650;">● Ativo / Online</span>' 
+                    : '<span style="color: #dc2626; font-weight:650;">● Inativo / Down</span>';
+
+                if(srv.port === 80) {
+                    document.getElementById('srv-http-status').innerHTML = activeHtml;
+                    document.getElementById('srv-http-latency').innerText = srv.latency || '-- ms';
+                    document.getElementById('srv-http-code').innerText = srv.status_code || '--';
+                } else if(srv.port === 21) {
+                    document.getElementById('srv-ftp-status').innerHTML = activeHtml;
+                } else if(srv.port === 25) {
+                    document.getElementById('srv-smtp-status').innerHTML = activeHtml;
+                } else if(srv.port === 22) {
+                    document.getElementById('srv-ssh-status').innerHTML = activeHtml;
+                }
+
+                let badge = srv.active 
+                    ? '<div class="status-badge"><span></span> Operacional</div>' 
+                    : '<span style="color: #dc2626; font-weight:650;">● Falha de Conexão</span>';
+
+                let details = `Porta ${srv.port} a responder corretamente no Debian.`;
+                if(srv.port === 80) details = `HTTP Status: ${srv.status_code} | Latência: ${srv.latency}`;
+                if(srv.port === 21) details = `Daemon vsftpd ativo para utilizador ${FTP_ACCOUNT_NAME}`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${srv.name}</strong></td>
+                        <td>${srv.port}</td>
+                        <td>${badge}</td>
+                        <td style="color: var(--text-muted); font-size: 0.9rem;">${details}</td>
+                        <td class="no-print"><button type="button" onclick="alert('Diagnóstico autónomo validado para ${srv.name}')" style="background:#f1f5f9; border:1px solid var(--border); padding:4px 10px; border-radius:4px; font-size:0.8rem; cursor:pointer;">Verificar Logs</button></td>
+                    </tr>
+                `;
+            });
+
+            // Linhas extras para Operador e Admin (DNS e DHCP)
+            if (IS_OPERATOR_OR_ADMIN) {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>DNS (BIND 9)</strong></td>
+                        <td>53</td>
+                        <td><div class="status-badge"><span></span> Monitorado</div></td>
+                        <td style="color: var(--text-muted); font-size: 0.9rem;">Serviço de resolução de nomes e zonas BIND 9</td>
+                        <td class="no-print"><a href="{% url 'dns_console' %}" style="background:#f1f5f9; border:1px solid var(--border); padding:4px 10px; border-radius:4px; font-size:0.8rem; text-decoration:none; color:var(--text-main);">Abrir Console</a></td>
+                    </tr>
+                    <tr>
+                        <td><strong>DHCP (Kea)</strong></td>
+                        <td>67</td>
+                        <td><div class="status-badge"><span></span> Monitorado</div></td>
+                        <td style="color: var(--text-muted); font-size: 0.9rem;">Serviço de concessão de endereços IP Kea DHCP</td>
+                        <td class="no-print"><a href="{% url 'dhcp_manager:dhcp_console' %}" style="background:#f1f5f9; border:1px solid var(--border); padding:4px 10px; border-radius:4px; font-size:0.8rem; text-decoration:none; color:var(--text-main);">Abrir Console</a></td>
+                    </tr>
+                `;
+            }
+
+            // Linhas extras exclusivas do Administrador (Integridade & Drift e Laboratórios VDI)
+            if (IS_ADMIN_USER) {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>Integridade & Drift</strong></td>
+                        <td>Baseline</td>
+                        <td><div class="status-badge"><span></span> Ativo</div></td>
+                        <td style="color: var(--text-muted); font-size: 0.9rem;">Auditoria de integridade e detecção de drift de configuração</td>
+                        <td class="no-print"><a href="{% url 'drift_page' %}" style="background:#f1f5f9; border:1px solid var(--border); padding:4px 10px; border-radius:4px; font-size:0.8rem; text-decoration:none; color:var(--text-main);">Abrir Drift</a></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Laboratórios VDI</strong></td>
+                        <td>VDI Labs</td>
+                        <td><div class="status-badge"><span></span> Ativo</div></td>
+                        <td style="color: var(--text-muted); font-size: 0.9rem;">Gerenciamento e auditoria de ambientes virtuais VDI</td>
+                        <td class="no-print"><a href="{% url 'labs_page' %}" style="background:#f1f5f9; border:1px solid var(--border); padding:4px 10px; border-radius:4px; font-size:0.8rem; text-decoration:none; color:var(--text-main);">Abrir Labs</a></td>
+                    </tr>
+                `;
+            }
+
+            return data;
+        })
+        .catch(err => console.error('Erro ao carregar serviços:', err));
+}
+
+function executarDiagnosticoGlobal() {
+    loadServicesData().finally(() => {
+        const printTs = document.getElementById('print-timestamp');
+        if (printTs && printTs.innerText === '--') {
+            printTs.innerText = new Date().toLocaleString('pt-BR');
+        }
+        window.print();
+    });
+}
+
+loadServicesData();
+setInterval(loadServicesData, 10000);
+</script>
+{% endblock %}

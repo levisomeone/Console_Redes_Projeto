@@ -1,0 +1,6 @@
+# requirements.txt - vdi-backend
+# Este módulo usa só a biblioteca padrão do Python (sqlite3, re, uuid, datetime...).
+# Requer Python 3.12 ou mais novo (o servidor usa 3.13.5).
+# Não é um serviço separado: o painel Django importa admission.py e provisioner.py
+# (veja core/labs_views.py), então ele roda no venv de meu_projeto_django.
+# Nenhuma dependência externa.

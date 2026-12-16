@@ -1,0 +1,18 @@
+# =====================================================================
+# infra/servicos/postfix.postconf.example
+# Parâmetros do /etc/postfix/main.cf que diferem do padrão no servidor
+# (saída de "postconf -n"). Aplicados um a um com "postconf -e" por
+# setup_servidor.sh --servicos.
+#
+# Usado pela aba "E-mail": o Django envia por SMTP (127.0.0.1:25) e lê a
+# caixa pelo Dovecot (IMAP 143). Entrega local em ~/Maildir.
+# =====================================================================
+myhostname = mail.empresa.test
+mydomain = empresa.test
+myorigin = $mydomain
+mydestination = $myhostname, localhost.$mydomain, localhost, $mydomain
+inet_interfaces = 127.0.0.1, 192.168.100.10
+inet_protocols = ipv4
+home_mailbox = Maildir/
+smtpd_client_restrictions = permit_inet_interfaces, check_client_access cidr:/etc/postfix/clientes-n1, reject
+smtpd_relay_restrictions = reject_unauth_destination

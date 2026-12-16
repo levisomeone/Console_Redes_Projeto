@@ -1,0 +1,714 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .dns-header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .zone-tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .zone-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text-main, #1e293b);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.15s ease;
+  }
+  .zone-tab-btn:hover {
+    border-color: var(--primary);
+    background: #f0f6ff;
+  }
+  .zone-tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .stat-box {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .stat-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    color: #065f46;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #064e3b;
+    word-break: break-all;
+  }
+  .badge-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #bbf7d0;
+    color: #14532d;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .badge-err {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .badge-type {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #e0f2fe;
+    color: #075985;
+    font-family: monospace;
+    font-weight: 700;
+    font-size: 0.82rem;
+  }
+  .form-inline-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr 0.9fr 1.8fr auto;
+    gap: 10px;
+    align-items: end;
+  }
+  @media (max-width: 900px) {
+    .form-inline-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .dns-input, .dns-select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+  .btn-secondary {
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .btn-danger {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.82rem;
+  }
+  .two-col-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 18px;
+    align-items: stretch;
+  }
+  @media (max-width: 1000px) {
+    .two-col-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .query-card-flex {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .code-box {
+    background: #0b0f19;
+    color: #e2e8f0;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.82rem;
+    padding: 12px 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    margin-top: 10px;
+  }
+  .debian-banner-box {
+    margin-top: 14px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #1e293b;
+    min-height: 190px;
+  }
+  .debian-banner-box img {
+    width: 100%;
+    height: 100%;
+    max-height: 270px;
+    object-fit: contain;
+    display: block;
+  }
+  .backup-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .backup-row:last-child {
+    border-bottom: none;
+  }
+  .dns-logs-card {
+    margin-top: 18px;
+    border: 1px solid #1e293b;
+    background: #090d16;
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .dns-logs-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 12px;
+  }
+  .dns-logs-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dns-logs-title {
+    margin: 0;
+    font-size: 1.05rem;
+    color: #f8fafc;
+  }
+  .dns-logs-count {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .dns-logs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .dns-log-filter-input {
+    background: #111827;
+    color: #f1f5f9;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    min-width: 190px;
+  }
+  .dns-log-filter-input::placeholder {
+    color: #64748b;
+  }
+  .dns-log-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .dns-log-btn:hover {
+    background: #334155;
+    color: #ffffff;
+  }
+  .dns-log-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .dns-chip {
+    background: #111827;
+    color: #94a3b8;
+    border: 1px solid #1e293b;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .dns-chip.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #3b82f6;
+  }
+  .dns-log-stream {
+    background: #050811;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    max-height: 290px;
+    overflow-y: auto;
+    font-family: "JetBrains Mono", "Fira Code", "Courier New", monospace;
+    font-size: 0.8rem;
+  }
+  .dns-log-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: start;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+    border-left: 3px solid #38bdf8;
+  }
+  .dns-log-item:last-child {
+    border-bottom: none;
+  }
+  .dns-log-item:hover {
+    background: rgba(30, 41, 59, 0.35);
+  }
+  .dns-log-item.lvl-error {
+    border-left-color: #ef4444;
+    background: rgba(239, 68, 68, 0.06);
+  }
+  .dns-log-item.lvl-warn {
+    border-left-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.05);
+  }
+  .dns-log-item.lvl-reload {
+    border-left-color: #22c55e;
+  }
+  .dns-log-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge-lvl-info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+  .badge-lvl-reload { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+  .badge-lvl-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+  .badge-lvl-error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .dns-log-msg {
+    color: #cbd5e1;
+    word-break: break-word;
+    line-height: 1.45;
+  }
+</style>
+
+<div class="card">
+  <div class="dns-header-bar">
+    <div>
+      <h2 style="margin: 0 0 4px 0;">🌐 DNS Interno Gerenciado (BIND 9)</h2>
+      <div style="color: var(--text-muted); font-size: 0.88rem;">
+        Gerenciamento de zonas autoritativas, registros, backups/restauração, consultas e logs
+      </div>
+    </div>
+
+    <div class="zone-tabs">
+      <a href="?zone=forward" class="zone-tab-btn {% if selected_zone == 'forward' %}active{% endif %}">
+        Zona Direta (empresa.test)
+      </a>
+      <a href="?zone=reverse" class="zone-tab-btn {% if selected_zone == 'reverse' %}active{% endif %}">
+        Zona Reversa (100.168.192.in-addr.arpa)
+      </a>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="stat-label">Estado do Serviço</div>
+      <div class="stat-value">
+        {% if named_status.active %}
+          <span class="badge-ok">● {{ named_status.state|upper }}</span>
+        {% else %}
+          <span class="badge-err">● {{ named_status.state|upper }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat-label">Porta DNS (53)</div>
+      <div class="stat-value">
+        {% if port_status.tcp_open or port_status.udp_ready %}
+          <span class="badge-ok">Porta 53 Disponível</span>
+        {% else %}
+          <span class="badge-err">Porta 53 Indisponível</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat-label">Zona & Arquivo</div>
+      <div class="stat-value" style="font-size: 0.9rem;">{{ zone_name }}</div>
+      <div style="font-size: 0.78rem; color: #047857; margin-top: 2px;">{{ zone_file }}</div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat-label">Serial Atual (SOA)</div>
+      <div class="stat-value" style="font-family: monospace;">{{ serial }}</div>
+    </div>
+  </div>
+
+  {% if feedback %}
+    <div class="alert {% if feedback.ok %}alert-success{% else %}alert-error{% endif %}">
+      <div><strong>{{ feedback.message }}</strong></div>
+      {% if feedback.details %}
+        <pre style="margin: 8px 0 0 0; font-size: 0.8rem; white-space: pre-wrap;">{{ feedback.details }}</pre>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <h3 style="margin: 18px 0 10px 0;">Adicionar Novo Registro</h3>
+  <form method="post" style="background: #f8fafc; padding: 14px; border-radius: 10px; border: 1px solid var(--border);">
+    {% csrf_token %}
+    <input type="hidden" name="zone" value="{{ selected_zone }}">
+    <input type="hidden" name="action" value="add">
+    <div class="form-inline-grid">
+      <div>
+        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">Nome / Host</label>
+        <input type="text" name="name" class="dns-input" placeholder="{% if selected_zone == 'forward' %}ex.: app ou @{% else %}ex.: 10{% endif %}" required>
+      </div>
+      <div>
+        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">TTL (opcional)</label>
+        <input type="number" name="ttl" class="dns-input" placeholder="86400" min="1" max="604800">
+      </div>
+      <div>
+        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">Tipo</label>
+        <select name="rtype" class="dns-select">
+          {% for t in record_types %}
+            <option value="{{ t }}" {% if selected_zone == 'reverse' and t == 'PTR' %}selected{% elif selected_zone == 'forward' and t == 'A' %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">Valor / Destino</label>
+        <input type="text" name="value" class="dns-input" placeholder="{% if selected_zone == 'forward' %}ex.: 192.168.100.10 ou 10 mail.empresa.test.{% else %}ex.: ns1.empresa.test.{% endif %}" required>
+      </div>
+      <div>
+        <button type="submit" class="btn-primary">+ Adicionar e Aplicar</button>
+      </div>
+    </div>
+  </form>
+
+  <h3 style="margin: 22px 0 10px 0;">Registros da Zona ({{ records|length }})</h3>
+  <div style="overflow-x: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nome</th>
+          <th>TTL</th>
+          <th>Tipo</th>
+          <th>Valor</th>
+          <th style="text-align: right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          {% if edit_idx == forloop.counter0 %}
+            <tr>
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="zone" value="{{ selected_zone }}">
+                <input type="hidden" name="action" value="save_edit">
+                <input type="hidden" name="index" value="{{ forloop.counter0 }}">
+                <td>{{ forloop.counter }}</td>
+                <td><input type="text" name="name" class="dns-input" value="{{ rec.name }}" required></td>
+                <td><input type="number" name="ttl" class="dns-input" value="{{ rec.ttl }}" min="1" max="604800"></td>
+                <td>
+                  <select name="rtype" class="dns-select">
+                    {% for t in record_types %}
+                      <option value="{{ t }}" {% if rec.rtype == t %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><input type="text" name="value" class="dns-input" value="{{ rec.value }}" required></td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <button type="submit" class="btn-primary" style="padding: 6px 10px; font-size: 0.82rem;">Salvar</button>
+                  <a href="?zone={{ selected_zone }}" class="btn-secondary" style="text-decoration:none; padding: 6px 10px; font-size: 0.82rem;">Cancelar</a>
+                </td>
+              </form>
+            </tr>
+          {% else %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td><code>{{ rec.name }}</code></td>
+              <td>{{ rec.ttl|default:"padrão" }}</td>
+              <td><span class="badge-type">{{ rec.rtype }}</span></td>
+              <td><code>{{ rec.value }}</code></td>
+              <td style="text-align: right; white-space: nowrap;">
+                <form method="post" style="display:inline;">
+                  {% csrf_token %}
+                  <input type="hidden" name="zone" value="{{ selected_zone }}">
+                  <input type="hidden" name="action" value="start_edit">
+                  <input type="hidden" name="index" value="{{ forloop.counter0 }}">
+                  <button type="submit" class="btn-secondary">Editar</button>
+                </form>
+                <form method="post" style="display:inline;" onsubmit="return confirm('Remover este registro da zona?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="zone" value="{{ selected_zone }}">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="index" value="{{ forloop.counter0 }}">
+                  <button type="submit" class="btn-danger">Remover</button>
+                </form>
+              </td>
+            </tr>
+          {% endif %}
+        {% empty %}
+          <tr>
+            <td colspan="6" style="text-align:center; color: var(--text-muted);">Nenhum registro encontrado nesta zona.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="two-col-grid">
+  <div class="card query-card-flex">
+    <h3 style="margin-top:0;">🔎 Resultado de Consulta DNS (dig)</h3>
+    <form method="post" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      {% csrf_token %}
+      <input type="hidden" name="zone" value="{{ selected_zone }}">
+      <input type="hidden" name="action" value="query">
+      <input type="text" name="qname" class="dns-input" style="flex:2; min-width:170px;" value="{{ query_result.qname }}" placeholder="nome ou arpa">
+      <select name="qtype" class="dns-select" style="width:95px;">
+        <option value="A" {% if query_result.qtype == "A" %}selected{% endif %}>A</option>
+        <option value="AAAA" {% if query_result.qtype == "AAAA" %}selected{% endif %}>AAAA</option>
+        <option value="PTR" {% if query_result.qtype == "PTR" %}selected{% endif %}>PTR</option>
+        <option value="MX" {% if query_result.qtype == "MX" %}selected{% endif %}>MX</option>
+        <option value="NS" {% if query_result.qtype == "NS" %}selected{% endif %}>NS</option>
+        <option value="CNAME" {% if query_result.qtype == "CNAME" %}selected{% endif %}>CNAME</option>
+        <option value="SOA" {% if query_result.qtype == "SOA" %}selected{% endif %}>SOA</option>
+      </select>
+      <button type="submit" class="btn-primary">Consultar</button>
+    </form>
+    <div>
+      Status:
+      {% if query_result.status == "NOERROR" %}
+        <span class="badge-ok">{{ query_result.status }}</span>
+      {% else %}
+        <span class="badge-err">{{ query_result.status }}</span>
+      {% endif %}
+      <span style="font-size:0.8rem; color:var(--text-muted); margin-left:6px;">@{{ query_result.server }}</span>
+    </div>
+    <div class="code-box">{{ query_result.output }}</div>
+
+    <div class="debian-banner-box">
+      <img src="{% static 'images/debian_tela.jpg' %}" alt="Debian Inside">
+    </div>
+  </div>
+
+  <div class="card" style="margin:0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <h3 style="margin:0;">💾 Backups & Restauração</h3>
+      <form method="post" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="zone" value="{{ selected_zone }}">
+        <input type="hidden" name="action" value="backup">
+        <button type="submit" class="btn-secondary">+ Criar Backup Agora</button>
+      </form>
+    </div>
+
+    <div style="margin-top: 12px;">
+      {% for bak in backups %}
+        <div class="backup-row">
+          <code style="font-size:0.8rem; word-break:break-all;">{{ bak }}</code>
+          <form method="post" style="margin:0; flex-shrink:0;" onsubmit="return confirm('Restaurar o backup {{ bak }} e recarregar o BIND?');">
+            {% csrf_token %}
+            <input type="hidden" name="zone" value="{{ selected_zone }}">
+            <input type="hidden" name="action" value="restore">
+            <input type="hidden" name="backup_name" value="{{ bak }}">
+            <button type="submit" class="btn-secondary">Restaurar</button>
+          </form>
+        </div>
+      {% empty %}
+        <p style="color:var(--text-muted); font-size:0.88rem;">Nenhum backup salvo ainda.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="dns-logs-card">
+  <div class="dns-logs-header">
+    <div class="dns-logs-title-group">
+      <h3 class="dns-logs-title">📜 Logs Recentes do BIND 9 (named)</h3>
+      <span class="dns-logs-count" id="dnsLogCounter">{{ recent_logs|length }} eventos</span>
+    </div>
+
+    <div class="dns-logs-toolbar">
+      <input
+        type="text"
+        id="dnsLogSearch"
+        class="dns-log-filter-input"
+        placeholder="Filtrar por IP, zona, serial..."
+        oninput="filterDnsLogs()"
+      >
+      <button type="button" class="dns-log-btn" onclick="copyDnsLogs()">📋 Copiar</button>
+      <button type="button" class="dns-log-btn" onclick="clearDnsLogs()">🧹 Limpar</button>
+    </div>
+  </div>
+
+  <div class="dns-log-chips">
+    <button type="button" class="dns-chip active" data-lvl="all" onclick="setDnsLogLevel('all', this)">Todos</button>
+    <button type="button" class="dns-chip" data-lvl="reload" onclick="setDnsLogLevel('reload', this)">Reload / Zone</button>
+    <button type="button" class="dns-chip" data-lvl="warn" onclick="setDnsLogLevel('warn', this)">Avisos</button>
+    <button type="button" class="dns-chip" data-lvl="error" onclick="setDnsLogLevel('error', this)">Erros</button>
+    <button type="button" class="dns-chip" data-lvl="info" onclick="setDnsLogLevel('info', this)">Info</button>
+  </div>
+
+  <div class="dns-log-stream" id="dnsLogStream">
+    {% for line in recent_logs %}
+      {% with low=line|lower %}
+        {% if "error" in low or "fail" in low or "refused" in low or "denied" in low %}
+          <div class="dns-log-item lvl-error" data-lvl="error" data-text="{{ low }}">
+            <span class="dns-log-badge badge-lvl-error">ERRO</span>
+            <span class="dns-log-msg">{{ line }}</span>
+          </div>
+        {% elif "warn" in low or "not authoritative" in low or "bad" in low %}
+          <div class="dns-log-item lvl-warn" data-lvl="warn" data-text="{{ low }}">
+            <span class="dns-log-badge badge-lvl-warn">AVISO</span>
+            <span class="dns-log-msg">{{ line }}</span>
+          </div>
+        {% elif "reload" in low or "zone" in low or "serial" in low or "loaded" in low %}
+          <div class="dns-log-item lvl-reload" data-lvl="reload" data-text="{{ low }}">
+            <span class="dns-log-badge badge-lvl-reload">ZONE/RELOAD</span>
+            <span class="dns-log-msg">{{ line }}</span>
+          </div>
+        {% else %}
+          <div class="dns-log-item lvl-info" data-lvl="info" data-text="{{ low }}">
+            <span class="dns-log-badge badge-lvl-info">NAMED</span>
+            <span class="dns-log-msg">{{ line }}</span>
+          </div>
+        {% endif %}
+      {% endwith %}
+    {% empty %}
+      <div class="dns-log-item lvl-info" data-lvl="info" data-text="">
+        <span class="dns-log-badge badge-lvl-info">INFO</span>
+        <span class="dns-log-msg">Nenhum log recente encontrado para o serviço named.</span>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+  let activeDnsLogLevel = "all";
+
+  function updateDnsLogCounter() {
+    const items = Array.from(document.querySelectorAll("#dnsLogStream .dns-log-item"));
+    const visible = items.filter(el => el.style.display !== "none").length;
+    const counter = document.getElementById("dnsLogCounter");
+    if (counter) {
+      counter.textContent = `${visible} / ${items.length} eventos`;
+    }
+  }
+
+  function filterDnsLogs() {
+    const query = (document.getElementById("dnsLogSearch")?.value || "").trim().toLowerCase();
+    const items = document.querySelectorAll("#dnsLogStream .dns-log-item");
+
+    items.forEach(item => {
+      const lvl = item.getAttribute("data-lvl") || "info";
+      const txt = item.getAttribute("data-text") || "";
+      const matchLvl = activeDnsLogLevel === "all" || lvl === activeDnsLogLevel;
+      const matchTxt = !query || txt.includes(query);
+      item.style.display = (matchLvl && matchTxt) ? "grid" : "none";
+    });
+
+    updateDnsLogCounter();
+  }
+
+  function setDnsLogLevel(lvl, btn) {
+    activeDnsLogLevel = lvl;
+    document.querySelectorAll(".dns-log-chips .dns-chip").forEach(c => c.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    filterDnsLogs();
+  }
+
+  function copyDnsLogs() {
+    const visibleMsgs = Array.from(document.querySelectorAll("#dnsLogStream .dns-log-item"))
+      .filter(el => el.style.display !== "none")
+      .map(el => el.querySelector(".dns-log-msg")?.textContent || "")
+      .filter(Boolean)
+      .join("\n");
+
+    if (visibleMsgs && navigator.clipboard) {
+      navigator.clipboard.writeText(visibleMsgs);
+    }
+  }
+
+  function clearDnsLogs() {
+    const stream = document.getElementById("dnsLogStream");
+    if (stream) {
+      stream.innerHTML = `
+        <div class="dns-log-item lvl-info" data-lvl="info" data-text="">
+          <span class="dns-log-badge badge-lvl-info">LIMPO</span>
+          <span class="dns-log-msg">Visualização de logs limpa na tela (recarregue a página para buscar novamente).</span>
+        </div>
+      `;
+      updateDnsLogCounter();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", updateDnsLogCounter);
+</script>
+{% endblock %}

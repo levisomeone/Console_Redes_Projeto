@@ -1,0 +1,325 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Visão geral do servidor{% endblock %}
+{% block content %}
+
+{% if request.user.username == 'leitor1' %}
+<!-- VISÃO EXCLUSIVA PARA O ALUNO / LEITOR -->
+<div class="card-header" style="margin-bottom: 20px;">
+    <div>
+        <h1 style="font-size: 1.3rem; margin-bottom: 4px;" id="student-welcome-title">Visão geral do Aluno</h1>
+        <p style="color: var(--text-muted); font-size: 0.85rem;" id="student-welcome-subtitle">Ambiente de consulta e comunicação do laboratório</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <a href="{% url 'email_view' %}" style="background: var(--primary); color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">✉️ Abrir E-mail</a>
+    </div>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="stat-card">
+        <div class="stat-header"><span>Identificação</span><span>Perfil Leitor</span></div>
+        <div class="stat-value" id="student-card-name" style="font-size: 1.15rem;">Aluno / Leitor</div>
+        <p style="color: var(--text-muted); font-size: 0.82rem;" id="student-card-matricula">Matrícula: não informada</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-header"><span>Comunicação</span><span>Postfix</span></div>
+        <div class="stat-value" style="font-size: 1.15rem;">Webmail / E-mail</div>
+        <p style="color: var(--text-muted); font-size: 0.82rem;">Acesse suas mensagens internas no console.</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-header"><span>Portal do Laboratório</span><span>Disponível</span></div>
+        <div class="stat-value" style="font-size: 1.15rem; color: var(--success);">● Online</div>
+        <p style="color: var(--text-muted); font-size: 0.82rem;">Acesso de leitura habilitado para o perfil.</p>
+    </div>
+</div>
+
+<div class="charts-grid" style="grid-template-columns: 1.4fr 1fr;">
+    <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+            <span class="card-title">📌 Atalhos e Recursos do Aluno</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <a href="{% url 'email_view' %}" style="display: flex; justify-content: space-between; align-items: center; padding: 14px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; color: var(--text-main); background: #f8fafc;">
+                <div>
+                    <div style="font-weight: 600; font-size: 0.92rem;">✉️ Caixa de E-mail (Postfix)</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Visualizar e enviar mensagens no ambiente</div>
+                </div>
+                <span style="font-weight: 600; color: var(--primary); font-size: 0.85rem;">Acessar →</span>
+            </a>
+
+            <a href="http://192.168.100.10" target="_blank" rel="noopener noreferrer" style="display: flex; justify-content: space-between; align-items: center; padding: 14px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; color: var(--text-main); background: #f8fafc;">
+                <div>
+                    <div style="font-weight: 600; font-size: 0.92rem;">🌐 Página Pública do Servidor</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Abrir conteúdo publicado via HTTP</div>
+                </div>
+                <span style="font-weight: 600; color: var(--primary); font-size: 0.85rem;">Abrir →</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+            <span class="card-title">🪪 Dados do Leitor</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px;">
+            Clique no seu perfil no canto superior direito para cadastrar ou atualizar seu nome e matrícula nesta sessão.
+        </p>
+        <button type="button" onclick="openReaderPopoverFromDashboard(event)" style="background: #29352e; color: #fff; border: none; padding: 9px 14px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; width: 100%;">
+            ✏️ Informar Nome e Matrícula
+        </button>
+    </div>
+</div>
+
+<script>
+function syncStudentDashboard() {
+    let info = { nome: '', matricula: '' };
+    try {
+        const raw = localStorage.getItem('console_leitor_info_v1');
+        if (raw) info = JSON.parse(raw) || info;
+    } catch (e) {}
+
+    const nome = (info.nome || '').trim();
+    const matricula = (info.matricula || '').trim();
+
+    const titleEl = document.getElementById('student-welcome-title');
+    const subEl = document.getElementById('student-welcome-subtitle');
+    const cardNameEl = document.getElementById('student-card-name');
+    const cardMatEl = document.getElementById('student-card-matricula');
+
+    if (nome) {
+        if (titleEl) titleEl.textContent = `Olá, ${nome}`;
+        if (cardNameEl) cardNameEl.textContent = nome;
+    } else {
+        if (titleEl) titleEl.textContent = 'Visão geral do Aluno';
+        if (cardNameEl) cardNameEl.textContent = 'Aluno / Leitor';
+    }
+
+    if (matricula) {
+        if (cardMatEl) cardMatEl.textContent = `Matrícula: ${matricula}`;
+        if (subEl) subEl.textContent = `Sessão identificada · Matrícula ${matricula}`;
+    } else {
+        if (cardMatEl) cardMatEl.textContent = 'Matrícula: não informada';
+        if (subEl) subEl.textContent = 'Ambiente de consulta e comunicação do laboratório';
+    }
+}
+
+function openReaderPopoverFromDashboard(event) {
+    event.stopPropagation();
+    const btn = document.getElementById('btn-reader-profile');
+    if (btn) btn.click();
+}
+
+document.addEventListener('DOMContentLoaded', syncStudentDashboard);
+document.addEventListener('submit', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('reader-form')) {
+        setTimeout(syncStudentDashboard, 50);
+    }
+});
+</script>
+
+{% else %}
+<!-- VISÃO PADRÃO PARA ADMINISTRADOR E OPERADOR -->
+<div class="card-header" style="margin-bottom: 20px;">
+    <div>
+        <h1 style="font-size: 1.3rem; margin-bottom: 4px;">Visão geral do servidor</h1>
+        <p style="color: var(--text-muted); font-size: 0.85rem;">🟢 Telemetria ativa em tempo real (Debian 192.168.100.10)</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <button onclick="updateDashboard()" style="background: #fff; border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem;">🔄 Atualizar Agora</button>
+        <a href="{% url 'arquivos' %}" style="background: var(--primary); color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; display: inline-flex; align-items: center;">📁 Gerir Arquivos FTP</a>
+    </div>
+</div>
+
+<!-- Cartões de Métricas Reais -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-header"><span>CPU Load Real</span><span id="cpu-text">--%</span></div>
+        <div class="stat-value" id="cpu-val">-- GHz</div>
+        <div class="progress-container"><div class="progress-bar" id="cpu-bar" style="width: 0%;"></div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-header"><span>Memória RAM</span><span id="ram-text">-- / -- GB</span></div>
+        <div class="stat-value" id="ram-val">--%</div>
+        <div class="progress-container"><div class="progress-bar" id="ram-bar" style="width: 0%; background: #10b981;"></div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-header"><span>Espaço em Disco (/var/www/html)</span><span id="disk-text">-- / -- GB</span></div>
+        <div class="stat-value" id="disk-val">--%</div>
+        <div class="progress-container"><div class="progress-bar" id="disk-bar" style="width: 0%; background: #f59e0b;"></div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-header"><span>Uptime Sistema</span><span>Ativo</span></div>
+        <div class="stat-value" id="uptime-val">--</div>
+        <div class="progress-container"><div class="progress-bar" style="width: 100%; background: #0ea5e9;"></div></div>
+    </div>
+</div>
+
+<!-- Secção de Telemetria Detalhada em Tempo Real -->
+<div class="charts-grid">
+    <!-- Coluna Esquerda: Estado dos Recursos + Imagem Climber no espaço em branco -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card" style="margin-bottom: 0;">
+            <div class="card-header" style="margin-bottom: 15px;">
+                <span class="card-title">📊 Estado dos Recursos do Sistema</span>
+                <span style="font-size: 0.8rem; color: var(--success); font-weight: 600;">● Sincronizado</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 18px; padding: 10px 0;">
+                <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px;">
+                        <span>Utilização de CPU</span>
+                        <span id="stat-cpu-detail">--%</span>
+                    </div>
+                    <div style="width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden;">
+                        <div id="bar-cpu-detail" style="width: 0%; height: 100%; background: var(--primary); transition: width 0.4s ease;"></div>
+                    </div>
+                </div>
+                <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px;">
+                        <span>Utilização de Memória RAM</span>
+                        <span id="stat-ram-detail">--%</span>
+                    </div>
+                    <div style="width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden;">
+                        <div id="bar-ram-detail" style="width: 0%; height: 100%; background: #10b981; transition: width 0.4s ease;"></div>
+                    </div>
+                </div>
+                <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px;">
+                        <span>Ocupação de Disco (/var/www/html)</span>
+                        <span id="stat-disk-detail">--%</span>
+                    </div>
+                    <div style="width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden;">
+                        <div id="bar-disk-detail" style="width: 0%; height: 100%; background: #f59e0b; transition: width 0.4s ease;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Painel com a imagem climber.jpg preenchendo exatamente o espaço em branco -->
+        <div class="card" style="margin-bottom: 0; padding: 12px; display: flex; align-items: center; justify-content: center; background: #0f172a; overflow: hidden; height: 185px;">
+            <img src="{% static 'images/climber.jpg' %}" alt="Climber" style="width: 100%; height: 100%; object-fit: cover; border-radius: 6px;">
+        </div>
+    </div>
+
+    <!-- Coluna Direita: Diagnóstico HTTP + Botão do Admin com a cor do menu -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card" style="margin-bottom: 0;">
+            <div class="card-header" style="margin-bottom: 15px;">
+                <span class="card-title">⚡ Diagnóstico HTTP do Apache (Ponto 2.2)</span>
+                <span style="font-size: 0.8rem; color: var(--text-muted);" id="http-timestamp-badge">--:--:--</span>
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center; height: 140px; text-align: center; gap: 8px;">
+                <div style="font-size: 2rem; font-weight: 700; color: var(--primary);" id="latency-val">-- ms</div>
+                <div style="font-size: 0.95rem; font-weight: 600; color: var(--success);" id="http-status-val">Estado: --</div>
+                <p style="color: var(--text-muted); font-size: 0.82rem;">Duração da requisição e código de estado HTTP reais</p>
+            </div>
+        </div>
+
+        <!-- Botão exclusivo do Administrador (sem tarja azul e com a cor do menu #29352e) -->
+        {% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}
+        <div class="card" style="margin-bottom: 0; background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; border: none;">
+            <div class="card-header" style="margin-bottom: 10px;">
+                <span class="card-title" style="color: #fff; display: flex; align-items: center; gap: 8px;">
+                    🏢 Sistema Legado / Prosperity
+                </span>
+            </div>
+            <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 15px;">
+                Aceder ao ambiente da versão anterior do sistema no servidor.
+            </p>
+            <a href="http://192.168.100.10" target="_blank" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: #29352e; color: #fff; text-decoration: none; padding: 10px; border-radius: 6px; font-weight: 600; font-size: 0.88rem; transition: 0.2s; border: 1px solid #37473e;">
+                🚀 Abrir Sistema Antigo (192.168.100.10)
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Tabela de Serviços com Diagnóstico Automático a cada 10s -->
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <span class="card-title">🛠️ Diagnóstico de Serviços Core (Debian)</span>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Atualização autónoma a cada 10s</span>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Serviço / Protocolo</th>
+                <th>Porta</th>
+                <th>Estado Operacional</th>
+                <th>Último Diagnóstico</th>
+            </tr>
+        </thead>
+        <tbody id="services-table-body">
+            <!-- Preenchido via JavaScript -->
+        </tbody>
+    </table>
+</div>
+
+<!-- Script JavaScript de Telemetria Dinâmica -->
+<script>
+function updateDashboard() {
+    fetch("{% url 'api_stats' %}")
+        .then(response => response.json())
+        .then(data => {
+            if(data.error) return;
+            
+            // Cartões Superiores
+            document.getElementById('cpu-text').innerText = data.cpu + '%';
+            document.getElementById('cpu-val').innerText = data.cpu + '% Load';
+            document.getElementById('cpu-bar').style.width = data.cpu + '%';
+            
+            document.getElementById('ram-text').innerText = data.ram_used + ' / ' + data.ram_total + ' GB';
+            document.getElementById('ram-val').innerText = data.ram_percent + '%';
+            document.getElementById('ram-bar').style.width = data.ram_percent + '%';
+            
+            document.getElementById('disk-text').innerText = data.disk_used + ' / ' + data.disk_total + ' GB';
+            document.getElementById('disk-val').innerText = data.disk_percent + '%';
+            document.getElementById('disk-bar').style.width = data.disk_percent + '%';
+            
+            document.getElementById('uptime-val').innerText = data.uptime;
+
+            // Painel de Barras Detalhadas
+            document.getElementById('stat-cpu-detail').innerText = data.cpu + '%';
+            document.getElementById('bar-cpu-detail').style.width = data.cpu + '%';
+
+            document.getElementById('stat-ram-detail').innerText = data.ram_percent + '% (' + data.ram_used + ' GB / ' + data.ram_total + ' GB)';
+            document.getElementById('bar-ram-detail').style.width = data.ram_percent + '%';
+
+            document.getElementById('stat-disk-detail').innerText = data.disk_percent + '% (' + data.disk_used + ' GB / ' + data.disk_total + ' GB)';
+            document.getElementById('bar-disk-detail').style.width = data.disk_percent + '%';
+
+            // Dados HTTP (Ponto 2.2)
+            document.getElementById('latency-val').innerText = data.http_latency;
+            document.getElementById('http-status-val').innerText = 'Código HTTP: ' + data.http_status;
+            document.getElementById('http-timestamp-badge').innerText = 'Testado às ' + data.timestamp;
+
+            // Tabela de Serviços
+            let tbody = document.getElementById('services-table-body');
+            tbody.innerHTML = '';
+            data.services.forEach(srv => {
+                let badge = srv.active 
+                    ? '<div class="status-badge"><span></span> Ativo</div>' 
+                    : '<span style="color: #dc2626; font-weight:650;">● Inativo</span>';
+                
+                let extraInfo = srv.port === 80 ? ` (${srv.status_code}, ${srv.latency})` : '';
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${srv.name}</strong>${extraInfo}</td>
+                        <td>${srv.port}</td>
+                        <td>${badge}</td>
+                        <td style="color: var(--text-muted);">${data.timestamp}</td>
+                    </tr>
+                `;
+            });
+        })
+        .catch(err => console.error('Erro na telemetria:', err));
+}
+
+// Executar imediatamente e atualizar a cada 10 segundos
+updateDashboard();
+setInterval(updateDashboard, 10000);
+</script>
+{% endif %}
+{% endblock %}

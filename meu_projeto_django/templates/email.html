@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Gestão de E-mail (SMTP / IMAP){% endblock %}
+{% block content %}
+<div class="card-header" style="margin-bottom: 20px;">
+    <div>
+        <h1 style="font-size: 1.3rem; margin-bottom: 4px;">Serviço de Correio Eletrónico (Postfix / Dovecot)</h1>
+        <p style="color: var(--text-muted); font-size: 0.85rem;">Ambiente Debian (192.168.100.10) · Portas SMTP (25) e IMAP (143)</p>
+    </div>
+</div>
+
+<!-- Mensagens de Feedback -->
+{% if messages %}
+    <div style="margin-bottom: 20px;">
+        {% for message in messages %}
+            <div style="padding: 12px 16px; border-radius: 6px; margin-bottom: 8px; font-size: 0.9rem; background: #f1f5f9; border: 1px solid var(--border); color: var(--text-main);">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<!-- Formulário de Envio de E-mail (SMTP) -->
+<div class="card" style="margin-bottom: 25px;">
+    <div class="card-header" style="margin-bottom: 15px;">
+        <span class="card-title">✉️ Redigir e Enviar Mensagem (SMTP)</span>
+    </div>
+    <form method="POST">
+        {% csrf_token %}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+            <div>
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px;">Remetente:</label>
+                
+                {% if is_admin %}
+                    <!-- Administrador pode escolher entre suporte e aluno -->
+                    <select name="remetente" required style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff;">
+                        <option value="{{ email_suporte }}">Suporte ({{ email_suporte }})</option>
+                        <option value="{{ email_aluno }}">Aluno ({{ email_aluno }})</option>
+                    </select>
+                {% elif is_operador %}
+                    <!-- Operador envia fixo como suporte -->
+                    <input type="text" name="remetente" value="{{ email_suporte }}" readonly style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #e9ecef; cursor: not-allowed;">
+                {% else %}
+                    <!-- Aluno/Leitor envia fixo como aluno -->
+                    <input type="text" name="remetente" value="{{ email_aluno }}" readonly style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #e9ecef; cursor: not-allowed;">
+                {% endif %}
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px;">Destinatário:</label>
+                <input type="email" name="destinatario" placeholder="ex: suporte@empresa.test" required style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff;">
+            </div>
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px;">Assunto:</label>
+            <input type="text" name="assunto" placeholder="Assunto da mensagem de teste" required style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px;">Mensagem:</label>
+            <textarea name="mensagem" rows="4" placeholder="Escreva o conteúdo do e-mail..." required style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff;"></textarea>
+        </div>
+        <button type="submit" style="background: var(--primary); color: #fff; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.9rem;">
+            🚀 Enviar Mensagem via SMTP & Gravar IMAP
+        </button>
+    </form>
+</div>
+
+<!-- Histórico de E-mails Recebidos / Caixa de Entrada (IMAP) -->
+<div class="card">
+    <div class="card-header" style="margin-bottom: 15px;">
+        <span class="card-title">📥 Histórico de E-mails no Servidor (IMAP)</span>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Total encontrados: {{ emails|length }}</span>
+    </div>
+    
+    {% if emails %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Remetente (De)</th>
+                <th>Destinatário (Para)</th>
+                <th>Assunto</th>
+                <th>Data de Envio</th>
+                <th>Tamanho</th>
+                <th style="text-align: right;">Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for email in emails %}
+            <tr>
+                <td>{{ email.id }}</td>
+                <td>{{ email.from }}</td>
+                <td>{{ email.to }}</td>
+                <td>{{ email.subject }}</td>
+                <td>{{ email.date }}</td>
+                <td>{{ email.size }}</td>
+                <td style="text-align: right;">
+                    <a href="{% url 'ler_email' email.id %}" class="btn btn-sm btn-info">Ler E-mail</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+        <p>Nenhum e-mail encontrado na caixa IMAP do servidor.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

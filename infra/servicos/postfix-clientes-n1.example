@@ -1,0 +1,6 @@
+# infra/servicos/postfix-clientes-n1.example
+# Destino: /etc/postfix/clientes-n1 (tabela cidr, não precisa de postmap)
+# Quem pode falar SMTP com o servidor: o próprio servidor e a rede "lab".
+127.0.0.0/8 OK
+192.168.100.0/24 OK
+0.0.0.0/0 REJECT

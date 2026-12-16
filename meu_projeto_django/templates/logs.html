@@ -1,0 +1,843 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .sys-log-wrap {
+    max-width: 1240px;
+    margin: 12px auto 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .sys-log-header-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .sys-log-title {
+    margin: 0 0 4px 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .sys-log-sub {
+    margin: 0;
+    font-size: 0.86rem;
+    color: #64748b;
+  }
+  .sys-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .sys-live-pill.paused {
+    background: #fef9c3;
+    color: #854d0e;
+    border-color: #fde047;
+  }
+  .sys-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+    animation: sysPulse 1.4s infinite;
+  }
+  .sys-live-pill.paused .sys-live-dot {
+    background: #eab308;
+    animation: none;
+  }
+  @keyframes sysPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+
+  .sys-console-card {
+    background: #070d19;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 18px 20px;
+    color: #e2e8f0;
+    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.14);
+  }
+  .sys-console-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .sys-console-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sys-console-title {
+    margin: 0;
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .sys-count-badge {
+    background: #0f2942;
+    color: #38bdf8;
+    border: 1px solid #0369a1;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .sys-sync-time {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .sys-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sys-search {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #f1f5f9;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    min-width: 230px;
+    outline: none;
+  }
+  .sys-search:focus {
+    border-color: #3b82f6;
+  }
+  .sys-limit-select {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #f1f5f9;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+  .sys-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  .sys-btn:hover {
+    background: #334155;
+  }
+
+  .sys-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .sys-tab {
+    background: #111827;
+    color: #94a3b8;
+    border: 1px solid #1f2937;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .sys-tab.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #3b82f6;
+  }
+
+  .sys-stream {
+    max-height: 780px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px 6px 8px 2px;
+  }
+  .sys-entry-box {
+    display: block;
+    width: 100%;
+    background: #0b1324;
+    border: 1px solid #172033;
+    border-left: 4px solid #38bdf8;
+    border-radius: 8px;
+  }
+  .sys-entry-box.is-open {
+    border-color: #3b82f6;
+    background: #0d1830;
+    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
+  }
+  .sys-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+    color: #e2e8f0;
+    cursor: pointer;
+    user-select: none;
+    min-height: 44px;
+  }
+  .sys-line:hover {
+    background: rgba(30, 41, 59, 0.45);
+  }
+  .sys-line-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .sys-badge {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    font-size: 0.69rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    padding: 4px 9px;
+    border-radius: 5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .sys-msg {
+    display: block;
+    min-width: 0;
+    flex: 1 1 auto;
+    color: #f1f5f9;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+    padding: 1px 0;
+  }
+  .sys-line-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .sys-time {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    white-space: nowrap;
+  }
+  .sys-caret {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    transition: transform 0.15s ease;
+  }
+  .sys-entry-box.is-open .sys-caret {
+    transform: rotate(180deg);
+    color: #60a5fa;
+  }
+
+  .sys-detail-drawer {
+    display: none;
+    padding: 14px 16px 16px;
+    background: #060b16;
+    border-top: 1px solid #1e293b;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    font-size: 0.8rem;
+  }
+  .sys-entry-box.is-open .sys-detail-drawer {
+    display: block;
+  }
+  .sys-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sys-meta-cell {
+    background: #0b1324;
+    border: 1px solid #1e293b;
+    border-radius: 7px;
+    padding: 9px 12px;
+  }
+  .sys-meta-label {
+    display: block;
+    font-size: 0.67rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .sys-meta-val {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.79rem;
+    color: #f8fafc;
+    word-break: break-word;
+    line-height: 1.4;
+  }
+  .sys-full-msg {
+    background: #0b1324;
+    border: 1px solid #1e293b;
+    border-radius: 7px;
+    padding: 11px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.79rem;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  .sys-drawer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sys-drawer-tip {
+    font-size: 0.73rem;
+    color: #64748b;
+  }
+  .sys-mini-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sys-mini-btn:hover {
+    background: #334155;
+  }
+</style>
+
+<div class="sys-log-wrap">
+  <div class="sys-log-header-card">
+    <div>
+      <h3 class="sys-log-title">Logs Técnicos do Sistema</h3>
+      <p class="sys-log-sub">Stream global em tempo real do Debian (<code>192.168.100.10</code>) · Clique num evento para inspecionar</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span class="sys-sync-time" id="status-atualizacao">A sincronizar...</span>
+      <button type="button" id="btn-toggle-live" class="sys-btn" onclick="alternarLive()">Pausar</button>
+      <span id="pill-live-status" class="sys-live-pill"><span class="sys-live-dot"></span><span id="txt-live-status">Live (2s)</span></span>
+    </div>
+  </div>
+
+  <div class="sys-console-card">
+    <div class="sys-console-top">
+      <div class="sys-console-title-wrap">
+        <h6 class="sys-console-title">Registo Consolidado de Eventos</h6>
+        <span id="sys-log-counter" class="sys-count-badge">0 / 0 eventos</span>
+      </div>
+
+      <div class="sys-controls">
+        <input type="text"
+               id="filtro-logs"
+               class="sys-search"
+               placeholder="Filtrar por serviço, horário ou mensagem..."
+               oninput="filtrarLogs()">
+        <select id="limite-logs" class="sys-limit-select" onchange="filtrarLogs()" title="Quantidade exibida por vez">
+          <option value="15" selected>Mostrar 15</option>
+          <option value="30">Mostrar 30</option>
+          <option value="50">Mostrar 50</option>
+          <option value="all">Mostrar todos</option>
+        </select>
+        <button type="button" class="sys-btn" onclick="copiarLogsVisiveis()">Copiar</button>
+        <button type="button" class="sys-btn" onclick="limparFiltroEVisualizacao()">Limpar</button>
+      </div>
+    </div>
+
+    <div class="sys-tabs">
+      <button type="button" class="sys-tab active" data-tab="all" onclick="setSysTab('all', this)">Todos</button>
+      <button type="button" class="sys-tab" data-tab="web_ssh" onclick="setSysTab('web_ssh', this)">Apache / SSH</button>
+      <button type="button" class="sys-tab" data-tab="net_mail_ftp" onclick="setSysTab('net_mail_ftp', this)">Rede / Mail / FTP</button>
+      <button type="button" class="sys-tab" data-tab="core" onclick="setSysTab('core', this)">Core / Sistema</button>
+      <button type="button" class="sys-tab" data-tab="alert" onclick="setSysTab('alert', this)">Alertas / Erros</button>
+    </div>
+
+    <div id="sys-log-stream" class="sys-stream">
+      <div class="sys-entry-box" style="border-left-color:#475569;">
+        <div class="sys-line" style="cursor:default;">
+          <div class="sys-line-left">
+            <span class="sys-badge" style="background:#0f2942;color:#38bdf8;">SYNC</span>
+            <span class="sys-msg">A carregar os logs mais recentes do Debian...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let dadosGlobaisLogs = [];
+  let emAtualizacao = false;
+  let livePausado = false;
+  let abaAtivaSys = "all";
+  let logsVisiveisAtuais = [];
+  const chavesAbertas = new Set();
+
+  function extrairListaLogs(payload) {
+    let parsed = payload;
+    if (typeof parsed === "string") {
+      try { parsed = JSON.parse(parsed); } catch (e) { return []; }
+    }
+    if (Array.isArray(parsed)) return parsed;
+    if (!parsed || typeof parsed !== "object") return [];
+
+    const candidates = [
+      parsed.logs,
+      parsed.items,
+      parsed.entries,
+      parsed.results,
+      parsed.events,
+      parsed.data && parsed.data.logs,
+      parsed.data && parsed.data.items
+    ];
+
+    for (let i = 0; i < candidates.length; i++) {
+      let c = candidates[i];
+      if (typeof c === "string") {
+        try { c = JSON.parse(c); } catch (e) { c = null; }
+      }
+      if (Array.isArray(c)) return c;
+    }
+    return [];
+  }
+
+  function normalizarLog(rawItem) {
+    if (typeof rawItem === "string") {
+      return {
+        data_hora: "",
+        origem: "Sistema",
+        tipo: "core",
+        mensagem: rawItem
+      };
+    }
+    const item = rawItem || {};
+    const mensagem = item.mensagem ?? item.message ?? item.msg ?? item.texto ?? item.line ?? item.content ?? "";
+    const dataHora = item.data_hora ?? item.timestamp ?? item.time ?? item.data ?? item.datetime ?? "";
+    const origem = item.origem ?? item.service ?? item.servico ?? item.unit ?? item.source ?? "";
+    const tipo = item.tipo ?? item.type ?? item.nivel ?? item.level ?? "";
+    return {
+      data_hora: String(dataHora),
+      origem: String(origem),
+      tipo: String(tipo),
+      mensagem: String(mensagem)
+    };
+  }
+
+  function chaveEstavelLog(log) {
+    return (log.tipo || "").trim().toLowerCase() + "|" + (log.origem || "").trim().toLowerCase() + "|" + (log.mensagem || "").trim();
+  }
+
+  function estiloPorTipo(log) {
+    const tipo = (log.tipo || "").toLowerCase();
+    const origem = (log.origem || "").toLowerCase();
+    const msg = (log.mensagem || "").toLowerCase();
+
+    if (msg.includes("error") || msg.includes("err") || msg.includes("fail") || msg.includes("denied") || msg.includes("crit")) {
+      return {
+        label: log.origem || log.tipo || "ERRO",
+        estado: "Alerta / Falha",
+        categoria: "Erro ou negação detetada na mensagem",
+        badgeBg: "#450a0a",
+        badgeFg: "#fca5a5",
+        borderColor: "#ef4444",
+        tabGroup: "alert"
+      };
+    }
+    if (tipo === "apache" || origem.includes("apache")) {
+      return {
+        label: "Apache (Web)",
+        estado: "Serviço Web Ativo",
+        categoria: "HTTP / Servidor Apache",
+        badgeBg: "#1e3a8a",
+        badgeFg: "#bfdbfe",
+        borderColor: "#3b82f6",
+        tabGroup: "web_ssh"
+      };
+    }
+    if (tipo === "ssh" || origem.includes("ssh")) {
+      return {
+        label: "Acesso SSH",
+        estado: "Sessão / Autenticação",
+        categoria: "Acesso remoto via SSH",
+        badgeBg: "#14532d",
+        badgeFg: "#86efac",
+        borderColor: "#16a34a",
+        tabGroup: "web_ssh"
+      };
+    }
+    if (tipo === "ftp" || origem.includes("ftp")) {
+      return {
+        label: "FTP (vsftpd)",
+        estado: "Transferência / FTP",
+        categoria: "Serviço de ficheiros vsftpd",
+        badgeBg: "#3b0764",
+        badgeFg: "#e9d5ff",
+        borderColor: "#a855f7",
+        tabGroup: "net_mail_ftp"
+      };
+    }
+    if (tipo === "postfix" || tipo === "dovecot" || origem.includes("postfix") || origem.includes("dovecot")) {
+      return {
+        label: (tipo === "dovecot" || origem.includes("dovecot")) ? "Dovecot (IMAP)" : "Postfix (SMTP)",
+        estado: "Serviço de E-mail",
+        categoria: (tipo === "dovecot" || origem.includes("dovecot")) ? "Acesso / Caixa IMAP" : "Fila / Envio SMTP",
+        badgeBg: "#500724",
+        badgeFg: "#fbcfe8",
+        borderColor: "#ec4899",
+        tabGroup: "net_mail_ftp"
+      };
+    }
+    if (tipo === "ip" || origem.includes("ip") || origem.includes("network") || origem.includes("rede")) {
+      return {
+        label: "Rede / IP",
+        estado: "Evento de Rede",
+        categoria: "Endereçamento / Interface de rede",
+        badgeBg: "#083344",
+        badgeFg: "#67e8f9",
+        borderColor: "#06b6d4",
+        tabGroup: "net_mail_ftp"
+      };
+    }
+    return {
+      label: log.origem || "Core / Sistema",
+      estado: "Sistema Operativo",
+      categoria: "Journal / Serviços base do Debian",
+      badgeBg: "#422006",
+      badgeFg: "#fde047",
+      borderColor: "#eab308",
+      tabGroup: "core"
+    };
+  }
+
+  function alternarLive() {
+    livePausado = !livePausado;
+    const btn = document.getElementById("btn-toggle-live");
+    const pill = document.getElementById("pill-live-status");
+    const txt = document.getElementById("txt-live-status");
+    if (btn) btn.textContent = livePausado ? "Retomar" : "Pausar";
+    if (pill) pill.classList.toggle("paused", livePausado);
+    if (txt) txt.textContent = livePausado ? "Pausado" : "Live (2s)";
+    if (!livePausado && !emAtualizacao) {
+      carregarLogs();
+    }
+  }
+
+  function carregarLogs() {
+    if (emAtualizacao || livePausado) return;
+    emAtualizacao = true;
+
+    const urlFetch = "{% url 'api_logs_tecnicos' %}?t=" + new Date().getTime();
+
+    fetch(urlFetch)
+      .then(response => response.text())
+      .then(rawText => {
+        let data;
+        try { data = JSON.parse(rawText); } catch (e) { data = {}; }
+        const listaBruta = extrairListaLogs(data);
+        dadosGlobaisLogs = listaBruta.map(normalizarLog);
+        renderizarLogs(dadosGlobaisLogs);
+
+        const agora = new Date();
+        const elHora = document.getElementById("status-atualizacao");
+        if (elHora) {
+          elHora.textContent = "Atualizado às " + agora.toLocaleTimeString("pt-PT", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+          });
+        }
+        emAtualizacao = false;
+        if (!livePausado) {
+          setTimeout(carregarLogs, 2000);
+        }
+      })
+      .catch(error => {
+        console.error("Erro ao buscar logs:", error);
+        emAtualizacao = false;
+        if (!livePausado) {
+          setTimeout(carregarLogs, 3000);
+        }
+      });
+  }
+
+  function aplicarEstadoAberto(box, key) {
+    const deveAbrir = chavesAbertas.has(key);
+    box.classList.toggle("is-open", deveAbrir);
+  }
+
+  function construirElementoLog(log) {
+    const st = estiloPorTipo(log);
+    const key = chaveEstavelLog(log);
+
+    const box = document.createElement("div");
+    box.className = "sys-entry-box";
+    box.style.borderLeftColor = st.borderColor;
+    box.setAttribute("data-log-key", key);
+
+    const row = document.createElement("div");
+    row.className = "sys-line";
+    row.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (chavesAbertas.has(key)) {
+        chavesAbertas.delete(key);
+      } else {
+        chavesAbertas.add(key);
+      }
+      aplicarEstadoAberto(box, key);
+    });
+
+    const left = document.createElement("div");
+    left.className = "sys-line-left";
+
+    const badge = document.createElement("span");
+    badge.className = "sys-badge";
+    badge.style.backgroundColor = st.badgeBg;
+    badge.style.color = st.badgeFg;
+    badge.textContent = st.label;
+
+    const msg = document.createElement("span");
+    msg.className = "sys-msg";
+    msg.textContent = log.mensagem || "(sem mensagem)";
+
+    const right = document.createElement("div");
+    right.className = "sys-line-right";
+
+    const time = document.createElement("span");
+    time.className = "sys-time";
+    time.textContent = log.data_hora || "";
+
+    const caret = document.createElement("span");
+    caret.className = "sys-caret";
+    caret.textContent = "▾";
+
+    left.appendChild(badge);
+    left.appendChild(msg);
+    right.appendChild(time);
+    right.appendChild(caret);
+    row.appendChild(left);
+    row.appendChild(right);
+
+    const drawer = document.createElement("div");
+    drawer.className = "sys-detail-drawer";
+    drawer.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+    });
+
+    const grid = document.createElement("div");
+    grid.className = "sys-meta-grid";
+
+    const campos = [
+      ["Estado / Classificação", st.estado],
+      ["Tipo Técnico", log.tipo || "-"],
+      ["Origem / Serviço", log.origem || st.label],
+      ["Data / Hora", log.data_hora || "-"],
+      ["Categoria", st.categoria],
+      ["Tamanho", ((log.mensagem || "").length) + " caracteres"]
+    ];
+
+    campos.forEach(([rotulo, valor]) => {
+      const cell = document.createElement("div");
+      cell.className = "sys-meta-cell";
+      const lbl = document.createElement("span");
+      lbl.className = "sys-meta-label";
+      lbl.textContent = rotulo;
+      const val = document.createElement("span");
+      val.className = "sys-meta-val";
+      val.textContent = valor;
+      cell.appendChild(lbl);
+      cell.appendChild(val);
+      grid.appendChild(cell);
+    });
+
+    const fullBox = document.createElement("div");
+    fullBox.className = "sys-full-msg";
+    fullBox.textContent = log.mensagem || "";
+
+    const actions = document.createElement("div");
+    actions.className = "sys-drawer-actions";
+
+    const tip = document.createElement("span");
+    tip.className = "sys-drawer-tip";
+    tip.textContent = "Mantém-se aberto enquanto chegam novos logs.";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "sys-mini-btn";
+    copyBtn.textContent = "Copiar este evento";
+    copyBtn.onclick = function (ev) {
+      ev.stopPropagation();
+      const textoEvento = `[${log.data_hora || ""}] [${st.estado}] (${log.origem || log.tipo || "LOG"}) ${log.mensagem || ""}`;
+      navigator.clipboard?.writeText(textoEvento).catch(() => {});
+    };
+
+    actions.appendChild(tip);
+    actions.appendChild(copyBtn);
+    drawer.appendChild(grid);
+    drawer.appendChild(fullBox);
+    drawer.appendChild(actions);
+
+    box.appendChild(row);
+    box.appendChild(drawer);
+    aplicarEstadoAberto(box, key);
+    return box;
+  }
+
+  function renderizarLogs(logs) {
+    const stream = document.getElementById("sys-log-stream");
+    const counter = document.getElementById("sys-log-counter");
+    const termoFiltro = (document.getElementById("filtro-logs")?.value || "").trim().toLowerCase();
+    const limiteVal = document.getElementById("limite-logs")?.value || "15";
+
+    if (!stream) return;
+
+    const filtrados = logs.filter(log => {
+      const styleInfo = estiloPorTipo(log);
+      const matchTab = abaAtivaSys === "all" || styleInfo.tabGroup === abaAtivaSys;
+      const textoBusca = (
+        (log.origem || "") + " " +
+        (log.tipo || "") + " " +
+        styleInfo.label + " " +
+        styleInfo.estado + " " +
+        (log.mensagem || "") + " " +
+        (log.data_hora || "")
+      ).toLowerCase();
+      const matchText = !termoFiltro || textoBusca.includes(termoFiltro);
+      return matchTab && matchText;
+    });
+
+    const exibidos = limiteVal === "all"
+      ? filtrados
+      : filtrados.slice(0, Math.max(1, parseInt(limiteVal, 10) || 15));
+
+    logsVisiveisAtuais = exibidos;
+
+    if (counter) {
+      counter.textContent = exibidos.length + " / " + filtrados.length + " eventos";
+    }
+
+    if (exibidos.length === 0) {
+      stream.innerHTML = `
+        <div class="sys-entry-box" style="border-left-color:#475569;">
+          <div class="sys-line" style="cursor:default;">
+            <div class="sys-line-left">
+              <span class="sys-badge" style="background:#1e293b;color:#cbd5e1;">VAZIO</span>
+              <span class="sys-msg">Nenhum registo encontrado com este filtro ou separador.</span>
+            </div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    Array.from(stream.children).forEach(child => {
+      if (!child.hasAttribute("data-log-key")) {
+        child.remove();
+      }
+    });
+
+    const existentesPorChave = new Map();
+    stream.querySelectorAll(".sys-entry-box[data-log-key]").forEach(el => {
+      existentesPorChave.set(el.getAttribute("data-log-key"), el);
+    });
+
+    const chavesExibidas = new Set(exibidos.map(chaveEstavelLog));
+    existentesPorChave.forEach((el, k) => {
+      if (!chavesExibidas.has(k)) {
+        el.remove();
+      }
+    });
+
+    const savedScrollTop = stream.scrollTop;
+
+    exibidos.forEach((log, idx) => {
+      const key = chaveEstavelLog(log);
+      let box = existentesPorChave.get(key);
+      if (!box) {
+        box = construirElementoLog(log);
+        const refNode = stream.children[idx] || null;
+        stream.insertBefore(box, refNode);
+      } else {
+        const timeEl = box.querySelector(".sys-time");
+        if (timeEl) timeEl.textContent = log.data_hora || "";
+        aplicarEstadoAberto(box, key);
+        if (stream.children[idx] !== box) {
+          const refNode = stream.children[idx] || null;
+          stream.insertBefore(box, refNode);
+        }
+      }
+    });
+
+    if (chavesAbertas.size > 0) {
+      stream.scrollTop = savedScrollTop;
+    }
+  }
+
+  function setSysTab(tab, btn) {
+    abaAtivaSys = tab;
+    document.querySelectorAll(".sys-tabs .sys-tab").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderizarLogs(dadosGlobaisLogs);
+  }
+
+  function filtrarLogs() {
+    renderizarLogs(dadosGlobaisLogs);
+  }
+
+  function limparFiltroEVisualizacao() {
+    const inp = document.getElementById("filtro-logs");
+    if (inp) inp.value = "";
+    abaAtivaSys = "all";
+    chavesAbertas.clear();
+    document.querySelectorAll(".sys-tabs .sys-tab").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-tab") === "all");
+    });
+    renderizarLogs(dadosGlobaisLogs);
+  }
+
+  function copiarLogsVisiveis() {
+    if (!logsVisiveisAtuais.length) return;
+    const texto = logsVisiveisAtuais
+      .map(l => `[${l.data_hora || ""}] (${l.origem || l.tipo || "LOG"}) ${l.mensagem || ""}`)
+      .join("\n");
+    navigator.clipboard?.writeText(texto).catch(() => {});
+  }
+
+  carregarLogs();
+</script>
+{% endblock %}

@@ -1,0 +1,20 @@
+; infra/bind9/db.empresa.test.example
+; Zona direta do laboratório - cópia do /etc/bind/db.empresa.test.
+; Destino: /etc/bind/db.empresa.test   (dono root:bind, modo 644)
+; Depois de instalado, o arquivo é mantido pela aba "DNS" do painel, que
+; incrementa o serial, valida com named-checkzone e recarrega o named.
+; Mantenha este formato: um registro por linha (nome  IN  TIPO  valor).
+$TTL    86400
+@       IN      SOA     ns1.empresa.test. admin.empresa.test. (
+                    2026120101
+                    3600
+                    1800
+                    604800
+                    86400 )
+
+@	IN	NS	ns1.empresa.test.
+ns1	IN	A	192.168.100.10
+site	IN	A	192.168.100.10
+correio	IN	A	192.168.100.10
+console	IN	A	192.168.100.10
+@	IN	MX	10      correio.empresa.test.

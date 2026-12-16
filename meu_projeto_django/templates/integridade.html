@@ -1,0 +1,684 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .drift-page {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 8px;
+  }
+  .drift-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .drift-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .drift-top-left {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1 1 420px;
+  }
+  .drift-heading {
+    margin: 0 0 4px 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .drift-sub {
+    margin: 0;
+    font-size: 0.86rem;
+    color: #64748b;
+  }
+  .drift-action-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .drift-mascot-box {
+    flex-shrink: 0;
+    width: 112px;
+    height: 112px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 2px solid #cbd5e1;
+    background: #0b1220;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  }
+  .drift-mascot-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .dns-btn-blue {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid #1d4ed8;
+    border-radius: 8px;
+    padding: 8px 15px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+  }
+  .dns-btn-blue:hover {
+    background: #1d4ed8;
+    border-color: #1e40af;
+    color: #ffffff;
+  }
+  .dns-btn-blue-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .dns-btn-blue-soft:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+    color: #1e40af;
+  }
+
+  .drift-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .drift-panel-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .drift-pill {
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+  }
+  .drift-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  .drift-table th {
+    text-align: left;
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .drift-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #1e293b;
+    vertical-align: middle;
+  }
+  .drift-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .baseline-updated-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .status-pin::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .pin-active {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
+  .pin-active::before {
+    background: #16a34a;
+  }
+  .pin-paused {
+    background: #fef9c3;
+    color: #854d0e;
+    border: 1px solid #fde047;
+  }
+  .pin-paused::before {
+    background: #eab308;
+  }
+  .pin-outdated {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+  }
+  .pin-outdated::before {
+    background: #dc2626;
+  }
+
+  .evidence-file-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+    color: #0f172a;
+    text-decoration: none;
+    padding: 3px 6px;
+    border-radius: 6px;
+  }
+  .evidence-file-link:hover {
+    color: #1d4ed8;
+    background: #eff6ff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Eventos Recentes organizado com filtros, busca e cards limpos */
+  .ev-console {
+    background: #070d19;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 18px 20px;
+    color: #e2e8f0;
+  }
+  .ev-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .ev-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ev-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .ev-counter {
+    background: #0f2942;
+    color: #38bdf8;
+    border: 1px solid #0369a1;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  .ev-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ev-search {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #f1f5f9;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    min-width: 220px;
+    outline: none;
+  }
+  .ev-search:focus {
+    border-color: #3b82f6;
+  }
+  .ev-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .ev-tab {
+    background: #111827;
+    color: #94a3b8;
+    border: 1px solid #1f2937;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .ev-tab.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #3b82f6;
+  }
+  .ev-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 340px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .ev-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    background: #0b1324;
+    border: 1px solid #172033;
+    border-left: 3px solid #38bdf8;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.82rem;
+  }
+  .ev-item[data-kind="ok"] {
+    border-left-color: #16a34a;
+  }
+  .ev-item[data-kind="drift"] {
+    border-left-color: #ef4444;
+  }
+  .ev-item[data-kind="bundle"] {
+    border-left-color: #eab308;
+  }
+  .ev-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .ev-meta-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ev-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .ev-badge-info {
+    background: #0c4a6e;
+    color: #7dd3fc;
+  }
+  .ev-badge-ok {
+    background: #14532d;
+    color: #86efac;
+  }
+  .ev-badge-drift {
+    background: #450a0a;
+    color: #fca5a5;
+  }
+  .ev-badge-bundle {
+    background: #422006;
+    color: #fde047;
+  }
+  .ev-target {
+    font-weight: 700;
+    color: #f8fafc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .ev-status-text {
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .ev-detail {
+    color: #cbd5e1;
+    word-break: break-word;
+  }
+  .ev-time {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+</style>
+
+<div class="drift-page">
+  {% if messages %}
+    <div>
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="drift-panel drift-top-bar">
+    <div class="drift-top-left">
+      <div>
+        <h2 class="drift-heading">Integridade, Drift e Evidencias (Incremento 4)</h2>
+        <p class="drift-sub">Monitoramento de baseline, deteccao de desvio e verificacao de pacotes SHA-256.</p>
+      </div>
+
+      <div class="drift-action-group">
+        <form method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="baseline">
+          <button type="submit" class="dns-btn-blue">Registrar / Atualizar Baseline</button>
+        </form>
+
+        <form method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="check">
+          <button type="submit" class="dns-btn-blue">Verificar Drift</button>
+        </form>
+
+        <form method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="bundle">
+          <button type="submit" class="dns-btn-blue">Gerar Pacote de Evidencia</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="drift-mascot-box" title="Mascote do console">
+      <img src="{% static 'images/penguim.jpg' %}" alt="Penguim">
+    </div>
+  </div>
+
+  <div class="drift-panel">
+    <div class="drift-panel-head">
+      <h4 class="drift-panel-title">Itens na Baseline</h4>
+      <span class="drift-pill">{{ summary.baseline_count }} itens</span>
+    </div>
+
+    <table class="drift-table">
+      <thead>
+        <tr>
+          <th>Alvo</th>
+          <th>SHA-256</th>
+          <th>Tamanho (bytes)</th>
+          <th>Atualizado em</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in summary.baseline_items %}
+        <tr>
+          <td><strong>{{ item.target_name }}</strong></td>
+          <td><code>{{ item.sha256|slice:":16" }}...</code></td>
+          <td>{{ item.size_bytes }}</td>
+          <td>
+            <span class="baseline-updated-cell">
+              <span>{{ item.updated_at }}</span>
+              <span class="status-pin pin-active baseline-pin-badge"
+                    data-target="{{ item.target_name }}"
+                    title="Baseline ativa e íntegra">Ativo</span>
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted">Nenhuma baseline registrada ainda.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="drift-panel">
+    <div class="drift-panel-head">
+      <h4 class="drift-panel-title">Pacotes de Evidencia</h4>
+    </div>
+
+    <table class="drift-table">
+      <thead>
+        <tr>
+          <th>Arquivo</th>
+          <th>Tamanho (bytes)</th>
+          <th>Acao</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in summary.bundles %}
+        <tr>
+          <td>
+            <a href="?inspect_bundle={{ b.name|urlencode }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="evidence-file-link"
+               title="Abrir conteúdo do pacote em nova aba">
+              <span>{{ b.name }}</span>
+            </a>
+          </td>
+          <td>{{ b.size_bytes }}</td>
+          <td>
+            <form method="post" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="verify">
+              <input type="hidden" name="bundle_name" value="{{ b.name }}">
+              <button type="submit" class="dns-btn-blue-soft">Verificar Pacote</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="text-muted">Nenhum pacote gerado ainda.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ev-console">
+    <div class="ev-top">
+      <div class="ev-title-group">
+        <h4 class="ev-title">Eventos Recentes</h4>
+        <span id="ev-counter" class="ev-counter">0 / 0 eventos</span>
+      </div>
+      <div class="ev-controls">
+        <input id="ev-filter" type="text" class="ev-search" placeholder="Filtrar por alvo, status ou detalhe..." oninput="filterDriftEvents()">
+      </div>
+    </div>
+
+    <div class="ev-tabs">
+      <button type="button" class="ev-tab active" data-evtab="all" onclick="setDriftEvTab('all', this)">Todos</button>
+      <button type="button" class="ev-tab" data-evtab="drift" onclick="setDriftEvTab('drift', this)">Drift / Alerta</button>
+      <button type="button" class="ev-tab" data-evtab="ok" onclick="setDriftEvTab('ok', this)">Baseline / Íntegro</button>
+      <button type="button" class="ev-tab" data-evtab="bundle" onclick="setDriftEvTab('bundle', this)">Pacotes</button>
+    </div>
+
+    <div id="ev-list" class="ev-list">
+      {% for ev in summary.recent_events %}
+      <div class="ev-item drift-event-row"
+           data-target="{{ ev.target_name }}"
+           data-status="{{ ev.status }}"
+           data-detail="{{ ev.detail }}">
+        <div class="ev-main">
+          <div class="ev-meta-line">
+            <span class="ev-badge ev-badge-info ev-kind-badge">#{{ ev.id }}</span>
+            <span class="ev-target">{{ ev.target_name }}</span>
+            <span class="ev-status-text">{{ ev.status }}</span>
+          </div>
+          <div class="ev-detail">{{ ev.detail }}</div>
+        </div>
+        <div class="ev-time">{{ ev.created_at }}</div>
+      </div>
+      {% empty %}
+      <div class="ev-item">
+        <div class="ev-main">
+          <div class="ev-detail">Sem eventos registrados.</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var activeEvTab = "all";
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".drift-event-row"));
+  var latestByTarget = {};
+
+  function classifyEvent(statusText, detailText) {
+    var combined = ((statusText || "") + " " + (detailText || "")).toLowerCase();
+    if (
+      combined.indexOf("drift") !== -1 ||
+      combined.indexOf("desatual") !== -1 ||
+      combined.indexOf("mismatch") !== -1 ||
+      combined.indexOf("changed") !== -1 ||
+      combined.indexOf("alterad") !== -1 ||
+      combined.indexOf("fail") !== -1 ||
+      combined.indexOf("erro") !== -1 ||
+      combined.indexOf("error") !== -1
+    ) {
+      return { kind: "drift", badgeClass: "ev-badge-drift" };
+    }
+    if (
+      combined.indexOf("bundle") !== -1 ||
+      combined.indexOf("pacote") !== -1 ||
+      combined.indexOf("tar.gz") !== -1 ||
+      combined.indexOf("verify") !== -1 ||
+      combined.indexOf("verific") !== -1
+    ) {
+      return { kind: "bundle", badgeClass: "ev-badge-bundle" };
+    }
+    if (
+      combined.indexOf("ok") !== -1 ||
+      combined.indexOf("baseline") !== -1 ||
+      combined.indexOf("integr") !== -1 ||
+      combined.indexOf("match") !== -1
+    ) {
+      return { kind: "ok", badgeClass: "ev-badge-ok" };
+    }
+    return { kind: "info", badgeClass: "ev-badge-info" };
+  }
+
+  for (var i = rows.length - 1; i >= 0; i--) {
+    var r = rows[i];
+    var t = r.getAttribute("data-target") || "";
+    var s = r.getAttribute("data-status") || "";
+    var d = r.getAttribute("data-detail") || "";
+    if (t) {
+      latestByTarget[t] = (s + " " + d).toLowerCase();
+    }
+  }
+
+  rows.forEach(function (r) {
+    var s = r.getAttribute("data-status") || "";
+    var d = r.getAttribute("data-detail") || "";
+    var info = classifyEvent(s, d);
+    r.setAttribute("data-kind", info.kind);
+    var badge = r.querySelector(".ev-kind-badge");
+    if (badge) {
+      badge.className = "ev-badge " + info.badgeClass + " ev-kind-badge";
+    }
+  });
+
+  document.querySelectorAll(".baseline-pin-badge").forEach(function (badge) {
+    var target = badge.getAttribute("data-target") || "";
+    var txt = latestByTarget[target] || "";
+
+    if (
+      txt.indexOf("drift") !== -1 ||
+      txt.indexOf("desatual") !== -1 ||
+      txt.indexOf("outdated") !== -1 ||
+      txt.indexOf("mismatch") !== -1 ||
+      txt.indexOf("changed") !== -1 ||
+      txt.indexOf("alterad") !== -1 ||
+      txt.indexOf("error") !== -1 ||
+      txt.indexOf("erro") !== -1
+    ) {
+      badge.className = "status-pin pin-outdated baseline-pin-badge";
+      badge.textContent = "Desatualizado";
+      badge.title = "Desatualizado / Drift detectado";
+    } else if (
+      txt.indexOf("paus") !== -1 ||
+      txt.indexOf("pause") !== -1 ||
+      txt.indexOf("pend") !== -1 ||
+      txt.indexOf("warn") !== -1 ||
+      txt.indexOf("aviso") !== -1
+    ) {
+      badge.className = "status-pin pin-paused baseline-pin-badge";
+      badge.textContent = "Pausado";
+      badge.title = "Monitoramento pausado";
+    } else {
+      badge.className = "status-pin pin-active baseline-pin-badge";
+      badge.textContent = "Ativo";
+      badge.title = "Baseline ativa e íntegra";
+    }
+  });
+
+  window.setDriftEvTab = function (tab, btn) {
+    activeEvTab = tab;
+    document.querySelectorAll(".ev-tab").forEach(function (b) {
+      b.classList.remove("active");
+    });
+    if (btn) btn.classList.add("active");
+    window.filterDriftEvents();
+  };
+
+  window.filterDriftEvents = function () {
+    var input = document.getElementById("ev-filter");
+    var q = (input ? input.value : "").trim().toLowerCase();
+    var visible = 0;
+
+    rows.forEach(function (r) {
+      var kind = r.getAttribute("data-kind") || "info";
+      var hay = (
+        (r.getAttribute("data-target") || "") + " " +
+        (r.getAttribute("data-status") || "") + " " +
+        (r.getAttribute("data-detail") || "")
+      ).toLowerCase();
+
+      var matchTab = activeEvTab === "all" || kind === activeEvTab;
+      var matchQuery = !q || hay.indexOf(q) !== -1;
+      var show = matchTab && matchQuery;
+
+      r.style.display = show ? "flex" : "none";
+      if (show) visible++;
+    });
+
+    var counter = document.getElementById("ev-counter");
+    if (counter) {
+      counter.textContent = visible + " / " + rows.length + " eventos";
+    }
+  };
+
+  window.filterDriftEvents();
+})();
+</script>
+{% endblock %}
