@@ -152,3 +152,21 @@ Fotografia do estado real: `sudo bash infra/scripts/coletar_configs.sh` grava em
 | Evidência ↔ requisito ↔ commit | nome `RF-DNS-04_20261216.png` + commit anotado em [evidencias/README.md](evidencias/README.md) |
 | Dependências | `requirements.txt` com versões fixadas (`preparar_modulos.py --escrever`) |
 | Diferença servidor × repositório | [operacao.md, seção 8](operacao.md#8-diferenças-entre-o-servidor-e-o-repositório) |
+
+## Testes automáticos do VDI
+
+O roteiro das seis verificações citado no relatório (seção 5.3, Figura 31) está em `vdi-backend/tests/test_vdi_backend.py`. Cada teste usa um banco temporário e não toca o `vdi_lab.db`:
+
+```bash
+cd vdi-backend
+python3 -m unittest discover -s tests -v
+```
+
+| Teste | Requisitos | Relatório |
+|---|---|---|
+| `test_1_admissao_idempotencia_e_cota` | RF-VDI-01, RF-VDI-02 | T-VDI-01, T-VDI-02 |
+| `test_2_provisionamento_start_e_ready` | RF-VDI-01 | T-VDI-01 |
+| `test_3_autorizacao_bloqueia_outro_aluno` | RF-VDI-04 | — |
+| `test_4_reconciliacao_de_estado` | RF-VDI-05 | — |
+| `test_5_exclusao_pelo_dono_libera_cota` | RF-VDI-02, RF-VDI-04 | — |
+| `test_6_falha_de_provisionamento_libera_reserva` | RF-VDI-02 | — |

@@ -130,7 +130,13 @@ venv/bin/python manage.py createsuperuser
 venv/bin/python manage.py changepassword <usuario>
 ```
 
-O perfil vem do nome de usuário (veja [arquitetura.md](arquitetura.md#31-meu_projeto_django-painel)). A administração padrão do Django fica em `/admin/`.
+O perfil vem do grupo do Django (`admin`, `operador` ou `leitor`; regra em `core/perfis.py`). Superusuário é sempre admin; `pedro2admin`, `operador1` e `leitor1` sem grupo mantêm o perfil antigo, e qualquer outro usuário sem grupo é leitor. Para pôr alguém num grupo:
+
+```bash
+venv/bin/python manage.py shell -c "from django.contrib.auth.models import User, Group; g,_=Group.objects.get_or_create(name='operador'); User.objects.get(username='maria').groups.add(g)"
+```
+
+A administração padrão do Django (`/admin/`) também edita os grupos.
 
 ## 5. Diagnóstico
 
@@ -178,17 +184,25 @@ Nenhum backup do painel vai para o Git: eles ficam no `.gitignore`.
 | `dhcp_manager/kea_service.py` | `sudo kea-dhcp4 -t` barrado pelo AppArmor e o erro ignorado: na prática não havia validação | testa primeiro sem sudo, como o usuário da aplicação no grupo `_kea` (`setup_servidor.sh --sudoers` faz o `usermod`); se não conseguir ler o arquivo, avisa na tela |
 | `.env.example` | `FTP_HOST=127.0.0.1`; `MAIL_USER/MAIL_PASS` | `FTP_HOST=192.168.100.10`; `MAIL_USER/MAIL_PASS`, como na seção 7 do relatório |
 
-**Ainda falta** (em ordem de prioridade):
+**Corrigido em 17/12/2026** (também só na cópia do GitHub):
+
+| Onde | Antes | Agora |
+|---|---|---|
+| `core/views.py` | `paramiko.AutoAddPolicy()` aceitava qualquer chave de host | `_novo_cliente_ssh()`: `load_system_host_keys()` + `RejectPolicy()`; o `setup_servidor.sh` registra a chave com `ssh-keyscan`. `SSH_ACEITAR_CHAVE_NOVA=True` no `.env` só para o primeiro teste |
+| `core/perfis.py` e templates | perfis decididos pelo nome de usuário em vários lugares | grupos do Django `admin`, `operador`, `leitor` (veja [4.6](#46-usuários-do-painel)); `pedro2admin`, `operador1` e `leitor1` sem grupo continuam como antes; outro usuário sem grupo vira leitor |
+| `bind_service.py`, `kea_service.py` | arquivos candidatos com nome fixo em `/tmp` (outro usuário poderia trocá-los) | pasta privada `meu_projeto_django/work/` (modo 700); as regras sudo apontam para ela |
+| `kea_service.py`, `restore_backup` | restaurar um backup não passava pelo `kea-dhcp4 -t` | valida antes do restart; se reprovar, volta a configuração anterior |
+| `core/settings.py` | cookies sem `SameSite`/`Secure` | `HttpOnly` e `SameSite=Lax` sempre; `DJANGO_HTTPS=True` liga `Secure`, redirecionamento e HSTS |
+| `requirements.txt` | `requests` importado sem uso | removido |
+| `vdi-backend/tests/` | o roteiro das seis verificações do relatório não estava no repositório | `python -m unittest discover -s tests -v` (banco temporário) |
+
+**Ainda falta:**
 
 | # | Onde | Problema | Correção sugerida |
 |---|---|---|---|
-| 1 | `/etc/sudoers.d/*` do servidor | `install` e `journalctl` liberados com qualquer argumento; `named-check*` apontando para `/usr/sbin` | instalar `infra/sudoers/console-redes.example` e remover as regras antigas |
-| 2 | `core/views.py` | `paramiko.AutoAddPolicy()` aceita qualquer chave de host | `load_system_host_keys()` + `RejectPolicy()` |
-| 3 | `core/settings.py` | `DEBUG=True` e `runserver`, sem HTTPS | fora do laboratório: `DJANGO_DEBUG=False`, gunicorn, HTTPS e cookies `Secure` |
-| 4 | `core/views.py`, `labs_views.py`, `dhcp_manager/views.py`, `base.html` | perfis decididos pelo nome de usuário em vários lugares | usar grupos do Django (`admin`, `operador`, `leitor`) |
-| 5 | `core/labs_views.py` | o campo "proprietário" é livre: o admin reserva em nome de qualquer dono | aceitável enquanto só o admin acessa `/labs/`; restringir se alunos passarem a usar a tela |
-| 6 | `bind_service.py`, `kea_service.py` | arquivos temporários com nome fixo em `/tmp` | `tempfile.mkstemp` numa pasta do usuário e regra sudo correspondente |
-| 7 | `requirements.txt` | `requests` é importado em `core/views.py` mas não é usado | remover o import e a dependência |
+| 1 | `/etc/sudoers.d/*` do servidor | `install` e `journalctl` liberados com qualquer argumento; `named-check*` apontando para `/usr/sbin` | instalar `infra/sudoers/console-redes.example` (`setup_servidor.sh --sudoers`) e remover as regras antigas |
+| 2 | servidor web | `runserver` sem TLS | fora do laboratório: gunicorn atrás do Apache com HTTPS e `DJANGO_HTTPS=True`, `DJANGO_DEBUG=False` |
+| 3 | `core/labs_views.py` | o campo "proprietário" é livre: o admin reserva em nome de qualquer dono | aceitável enquanto só o admin acessa `/labs/` |
 
 ## 8. Diferenças entre o servidor e o repositório
 

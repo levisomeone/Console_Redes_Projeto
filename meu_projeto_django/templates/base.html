@@ -284,7 +284,7 @@
                 📊 Visão geral
             </a>
 
-            {% if request.user.username != 'leitor1' %}
+            {% if perfil != 'leitor' %}
                 <a href="{% url 'arquivos' %}" class="{% if request.resolver_match.url_name == 'arquivos' %}active{% endif %}">
                     📁 Gestão FTP / Apache
                 </a>
@@ -305,7 +305,7 @@
                 </a>
             {% endif %}
 
-            {% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}
+            {% if perfil == 'admin' %}
                 <a href="{% url 'drift_page' %}" class="{% if request.resolver_match.url_name == 'drift_page' %}active{% endif %}">
                     🛡️ Integridade & Drift
                 </a>
@@ -362,7 +362,7 @@
 
                 <!-- Perfil / Usuário -->
                 <div class="header-item-wrap">
-                    {% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}
+                    {% if perfil == 'admin' %}
                         <button type="button" id="btn-admin-profile" class="user-dropdown is-clickable" onclick="toggleHeaderPopover('popover-admin-profile', event)">
                             👤 Administrador
                         </button>
@@ -396,7 +396,7 @@
                                 </a>
                             </div>
                         </div>
-                    {% elif request.user.username == 'leitor1' %}
+                    {% elif perfil == 'leitor' %}
                         <button type="button" id="btn-reader-profile" class="user-dropdown is-clickable" onclick="toggleHeaderPopover('popover-reader-profile', event)">
                             👤 <span id="reader-header-label">Aluno / Leitor</span>
                         </button>
@@ -421,7 +421,7 @@
                     {% else %}
                         <div class="user-dropdown">
                             👤 
-                            {% if request.user.username == 'operador1' %}
+                            {% if perfil == 'operador' %}
                                 Operador
                             {% else %}
                                 {{ request.user.username }}

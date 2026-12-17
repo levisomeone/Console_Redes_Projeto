@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
-from core.views import somente_administrador
+from core.views import eh_administrador, somente_administrador
 
 VDI_BACKEND_DIR = Path(os.environ.get("VDI_BACKEND_DIR", str(Path.home() / "vdi-backend")))
 if str(VDI_BACKEND_DIR) not in sys.path:
@@ -83,12 +83,7 @@ def labs_page(request):
     user_obj = getattr(request, "user", None)
     is_auth = bool(user_obj and user_obj.is_authenticated)
     username = user_obj.get_username() if is_auth else "web-console"
-    session_role = (request.session.get("perfil") or request.session.get("role") or "").lower()
-    is_admin = bool(
-        (is_auth and (user_obj.is_superuser or user_obj.is_staff))
-        or session_role in ("admin", "administrador")
-        or username == "pedro2admin"
-    )
+    is_admin = eh_administrador(user_obj)
 
     if request.method == "POST":
         action = (request.POST.get("action") or "").strip()

@@ -64,6 +64,8 @@ staticfiles/
 # Backups automáticos das zonas DNS e do kea-dhcp4.conf feitos pelo painel.
 dns_backup/
 dhcp_backup/
+# Pasta privada dos arquivos candidatos de DNS/DHCP (meu_projeto_django/work)
+work/
 *.candidate
 # Os pacotes vdi-drift-service/evidence/*.tar.gz NÃO são ignorados:
 # ficam no Git como evidência de rastreabilidade (docs/rastreabilidade.md).

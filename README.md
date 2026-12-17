@@ -220,13 +220,13 @@ nano meu_projeto_django/.env       # FTP_PASS, MAIL_PASS, SSH_PASS
 
 ### 5.6 Criar os usuários do painel
 
-O perfil é definido pelo nome de usuário (`core/views.py`, `get_user_role`):
+O perfil vem do grupo do Django (`admin`, `operador`, `leitor`; regra em `core/perfis.py`). Os três usuários do laboratório funcionam mesmo sem grupo:
 
 | Usuário | Perfil | Pode |
 |---|---|---|
 | superusuário ou `pedro2admin` | admin | tudo, inclusive SSH |
-| `operador1` | operador | DNS, DHCP, Labs; sem SSH |
-| `leitor1` | leitor | só consulta |
+| `operador1` ou grupo `operador` | operador | FTP, serviços, logs, DNS e DHCP; sem SSH, Labs e Integridade |
+| `leitor1`, grupo `leitor` ou usuário sem grupo | leitor | visão geral e e-mail |
 
 ```bash
 cd meu_projeto_django
@@ -367,9 +367,8 @@ Encontrados na revisão do servidor em 16/12/2026. Os detalhes e as correções 
 - **sudoers do servidor.** As regras atuais apontam `named-checkzone`/`named-checkconf` para `/usr/sbin`, que não existe no Debian 13. Com isso, a aba DNS não consegue validar zonas sem senha. As regras também liberam `install` e `journalctl` com qualquer argumento, o que equivale a root.
 - **Validação do Kea.** `sudo kea-dhcp4 -t` é barrado pelo AppArmor ("Unable to open file"). Corrigido na cópia do GitHub: o teste roda sem sudo, como o usuário da aplicação no grupo `_kea`.
 - **Corrigido só na cópia do GitHub (16/12).** Login e perfil Administrador exigidos em `/labs/` e `/integridade/`; hostname da aba SSH validado por expressão regular; senha do sudo fora da linha de comando; Leitor barrado em `/logs/` e nas APIs de log. O servidor do laboratório ainda roda a versão anterior.
-- **Chave de host.** O paramiko aceita qualquer chave de host (`AutoAddPolicy`).
-- **Modo de depuração.** `DEBUG=True` e servidor de desenvolvimento (`runserver`). Aceitável só no laboratório.
-- **Perfis fixos no código.** Os perfis dependem do nome do usuário (`pedro2admin`, `operador1`, `leitor1`).
+- **Modo de depuração.** `DEBUG=True` e servidor de desenvolvimento (`runserver`), sem TLS. Aceitável só no laboratório; o `.env` já tem `DJANGO_HTTPS` para quando houver um proxy com HTTPS.
+- **Corrigido só na cópia do GitHub (17/12).** Chave do servidor SSH conferida (`RejectPolicy`), perfis por grupo do Django, arquivos candidatos fora do `/tmp`, restauração do DHCP validada e testes automáticos do VDI em `vdi-backend/tests/`.
 - **VDI manual.** O painel não chama o `VBoxManage`: o operador roda o agente no Windows e reconcilia o estado no painel.
 - **Servidor sem internet.** No momento da revisão, a placa NAT do servidor (`enp0s3`) estava desligada. Sem ela o `apt` não funciona.
 

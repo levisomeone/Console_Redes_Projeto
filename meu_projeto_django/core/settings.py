@@ -48,6 +48,18 @@ DEBUG = os.environ.get('DJANGO_DEBUG', 'True').strip().lower() in ('1', 'true', 
 _hosts = os.environ.get('DJANGO_ALLOWED_HOSTS', '192.168.100.10,localhost,127.0.0.1')
 ALLOWED_HOSTS = [h.strip() for h in _hosts.split(',') if h.strip()]
 
+# Cookies e CSRF sempre com HttpOnly/SameSite; com DJANGO_HTTPS=True (painel atrás
+# de um proxy com TLS, ex.: Apache com mod_proxy) também Secure + redirecionamento.
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+if os.environ.get('DJANGO_HTTPS', 'False').strip().lower() in ('1', 'true', 'yes', 'on'):
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_HSTS_SECONDS = 3600
+
 # Application definition
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -84,6 +96,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.perfil',
             ],
         },
     },

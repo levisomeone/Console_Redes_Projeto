@@ -4,7 +4,6 @@ import shlex
 import socket
 import psutil
 import time
-import requests
 import imaplib
 import email
 from email.header import decode_header
@@ -19,6 +18,8 @@ from django.contrib.auth import authenticate, login
 from django.shortcuts import render, redirect
 from django.contrib.auth.models import User
 from django.http import JsonResponse, HttpResponseForbidden, Http404, FileResponse
+
+from .perfis import perfil_de
 
 # Configurações lidas do ambiente (.env carregado em core/settings.py).
 # Modelo com todas as variáveis: meu_projeto_django/.env.example
@@ -39,6 +40,23 @@ SSH_HOST = os.environ.get('SSH_HOST', '192.168.100.10')
 SSH_PORT = int(os.environ.get('SSH_PORT', '22'))
 SSH_USER = os.environ.get('SSH_USER', '')
 SSH_PASS = os.environ.get('SSH_PASS', '')
+# True só para o primeiro teste: aceita e memoriza a chave de um servidor ainda
+# desconhecido. O padrão (False) recusa servidor fora do known_hosts.
+SSH_ACEITAR_CHAVE_NOVA = os.environ.get('SSH_ACEITAR_CHAVE_NOVA', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _novo_cliente_ssh():
+    """Cliente SSH que só conecta se a chave do servidor já estiver no
+    ~/.ssh/known_hosts do usuário da aplicação (o setup_servidor.sh registra a
+    chave com ssh-keyscan). Assim uma máquina se passando pelo servidor não
+    recebe a senha."""
+    ssh = paramiko.SSHClient()
+    ssh.load_system_host_keys()
+    if SSH_ACEITAR_CHAVE_NOVA:
+        ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    else:
+        ssh.set_missing_host_key_policy(paramiko.RejectPolicy())
+    return ssh
 
 # Nome de máquina válido (RFC 1123, um rótulo): letras, números e hífen,
 # sem hífen nas pontas, até 63 caracteres. Qualquer outra coisa é recusada
@@ -64,18 +82,12 @@ def _ssh_sudo(ssh, argumentos, timeout=15):
     return stdout.channel.recv_exit_status(), saida, erro
 
 def get_user_role(user):
-    """Identifica o perfil com base no username"""
-    if user.username == 'pedro2admin' or user.is_superuser:
-        return 'admin'
-    elif user.username == 'operador1':
-        return 'operador'
-    elif user.username == 'leitor1':
-        return 'leitor'
-    return 'leitor'
+    """Perfil do usuário: grupos do Django, com os usuários antigos como reserva (core/perfis.py)."""
+    return perfil_de(user) or 'leitor'
 
 def eh_administrador(user):
     """Mesma regra do menu lateral (base.html) para Integridade & Drift e Laboratórios VDI."""
-    return bool(user.is_authenticated and (user.is_superuser or user.username in ('pedro2admin', 'admin')))
+    return perfil_de(user) == 'admin'
 
 def somente_administrador(view_func):
     """Recusa no backend quem não é administrador, mesmo que digite a URL direto."""
@@ -125,8 +137,8 @@ def apenas_nao_leitores(view_func):
         if not request.user.is_authenticated:
             return redirect('login')
         
-        # Se for o leitor1 (Aluno), bloqueia o acesso e devolve ao dashboard
-        if request.user.username == 'leitor1':
+        # Perfil Leitor (aluno): bloqueia o acesso e devolve ao dashboard
+        if get_user_role(request.user) == 'leitor':
             messages.warning(request, "Acesso restrito: O seu perfil de Aluno tem permissão apenas para a Visão Geral e E-mails.")
             return redirect('dashboard')
             
@@ -136,7 +148,7 @@ def apenas_nao_leitores(view_func):
 def apenas_nao_leitores_api(view_func):
     """Mesma regra de apenas_nao_leitores, para as APIs JSON: responde 403 em vez de redirecionar."""
     def wrapper(request, *args, **kwargs):
-        if request.user.username == 'leitor1':
+        if get_user_role(request.user) == 'leitor':
             return JsonResponse({'erro': 'Perfil de Leitor sem permissão para esta consulta.'}, status=403)
         return view_func(request, *args, **kwargs)
     return wrapper
@@ -213,7 +225,7 @@ def api_system_stats(request):
 @apenas_nao_leitores
 def arquivos_view(request):
     # Verifica o papel do utilizador atual (Admin, Operador ou Leitor)
-    role = get_user_role(request.user) if 'get_user_role' in globals() else ('leitor' if request.user.username == 'leitor1' else 'admin')
+    role = get_user_role(request.user)
     is_leitor = (role == 'leitor')
 
     # Se for POST (tentativa de upload) e for leitor, bloqueia a ação imediatamente
@@ -290,9 +302,10 @@ def servicos_view(request):
 def email_view(request):
     """Gestão de E-mail unificada, limpa e segura por perfis"""
     username = request.user.username
-    is_admin = (username in ['pedro2admin', 'admin'] or request.user.is_superuser)
-    is_operador = (username == 'operador1')
-    is_leitor = (username == 'leitor1')
+    role = get_user_role(request.user)
+    is_admin = (role == 'admin')
+    is_operador = (role == 'operador')
+    is_leitor = (role == 'leitor')
 
     email_aluno = 'aluno@empresa.test'
     email_suporte = 'suporte@empresa.test'
@@ -411,7 +424,7 @@ def email_view(request):
 @login_required(login_url='/admin/login/')
 def ler_email_view(request, email_id):
     """Visualização detalhada de um e-mail específico via IMAP com controlo de acesso para o Leitor (Aluno)"""
-    is_leitor = (request.user.username == 'leitor1')
+    is_leitor = (get_user_role(request.user) == 'leitor')
     email_aluno = "aluno@empresa.test" # Podes ajustar conforme o email real do aluno
     
     detalhes = {}
@@ -484,8 +497,7 @@ def ssh_view(request):
     # Função ultra-precisa para ler o hostname real diretamente do ficheiro do sistema
     def obter_hostname_real():
         try:
-            ssh = paramiko.SSHClient()
-            ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            ssh = _novo_cliente_ssh()
             # Força a conexão limpa ao host configurado
             ssh.connect(SSH_HOST, port=SSH_PORT, username=SSH_USER, password=SSH_PASS, timeout=3)
             
@@ -526,8 +538,7 @@ def ssh_view(request):
             # O hostname real antes de qualquer alteração
             hostname_antes = obter_hostname_real()
             try:
-                ssh = paramiko.SSHClient()
-                ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                ssh = _novo_cliente_ssh()
                 ssh.connect(SSH_HOST, port=SSH_PORT, username=SSH_USER, password=SSH_PASS, timeout=5)
                 try:
                     # hostnamectl grava o nome estático em /etc/hostname
@@ -573,8 +584,7 @@ def api_logs_tecnicos_json(request):
     logs_combinados = []
 
     try:
-        ssh = paramiko.SSHClient()
-        ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        ssh = _novo_cliente_ssh()
         ssh.connect(SSH_HOST, port=SSH_PORT, username=SSH_USER, password=SSH_PASS, timeout=4)
 
         # Um único comando global traz os registos mais recentes de TODOS os serviços do sistema
@@ -643,8 +653,7 @@ def api_postfix_historico_json(request):
     transacoes_postfix = []
 
     try:
-        ssh = paramiko.SSHClient()
-        ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        ssh = _novo_cliente_ssh()
         ssh.connect(SSH_HOST, port=SSH_PORT, username=SSH_USER, password=SSH_PASS, timeout=4)
 
         try:

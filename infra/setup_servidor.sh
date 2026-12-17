@@ -219,6 +219,19 @@ configurar_venvs() {
     ok ".env já existe - não foi alterado"
   fi
 
+  info "Chave SSH do próprio servidor no known_hosts de $SERVICE_USER"
+  # O painel recusa (RejectPolicy) servidor cuja chave não esteja registrada.
+  local ssh_host
+  ssh_host="$(sed -n 's/^SSH_HOST=//p' "$DJANGO_DIR/.env" | tail -n 1)"
+  ssh_host="${ssh_host:-192.168.100.10}"
+  if como_usuario ssh-keygen -F "$ssh_host" >/dev/null 2>&1; then
+    ok "known_hosts já tem $ssh_host"
+  elif como_usuario bash -c 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && ssh-keyscan -H "$1" 2>/dev/null >> ~/.ssh/known_hosts && ssh-keygen -F "$1" >/dev/null' _ "$ssh_host"; then
+    ok "chave de $ssh_host registrada em ~$SERVICE_USER/.ssh/known_hosts"
+  else
+    aviso "não consegui ler a chave de $ssh_host (sshd parado?); depois rode: ssh-keyscan -H $ssh_host >> ~/.ssh/known_hosts"
+  fi
+
   info "vdi-backend: banco vdi_lab.db"
   if [[ ! -f "$BACKEND_DIR/vdi_lab.db" ]]; then
     # init_db.py cria o banco na pasta atual, por isso o cd.

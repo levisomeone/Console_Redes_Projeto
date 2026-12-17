@@ -31,11 +31,11 @@
 
 # --- DNS (BIND9): validar, gravar e recarregar as duas zonas ------------
 Cmnd_Alias CR_DNS = \
-    /usr/bin/named-checkzone empresa.test /tmp/db.empresa.test.candidate, \
-    /usr/bin/named-checkzone 100.168.192.in-addr.arpa /tmp/db.192.168.100.candidate, \
+    /usr/bin/named-checkzone empresa.test @DJANGO_DIR@/work/db.empresa.test.candidate, \
+    /usr/bin/named-checkzone 100.168.192.in-addr.arpa @DJANGO_DIR@/work/db.192.168.100.candidate, \
     /usr/bin/named-checkconf /etc/bind/named.conf, \
-    /usr/bin/install -o root -g bind -m 644 /tmp/db.empresa.test.candidate /etc/bind/db.empresa.test, \
-    /usr/bin/install -o root -g bind -m 644 /tmp/db.192.168.100.candidate /etc/bind/db.192.168.100, \
+    /usr/bin/install -o root -g bind -m 644 @DJANGO_DIR@/work/db.empresa.test.candidate /etc/bind/db.empresa.test, \
+    /usr/bin/install -o root -g bind -m 644 @DJANGO_DIR@/work/db.192.168.100.candidate /etc/bind/db.192.168.100, \
     /usr/bin/systemctl reload named, \
     /usr/bin/systemctl is-active named, \
     /usr/bin/journalctl -u named -n 15 --no-pager -o short
@@ -58,8 +58,8 @@ Cmnd_Alias CR_DHCP = \
     /usr/bin/cat /var/lib/kea/kea-leases4.csv, \
     /usr/bin/tail -n 40 /var/log/kea/kea-dhcp4.log, \
     /usr/sbin/kea-dhcp4 -t /etc/kea/kea-dhcp4.conf, \
-    /usr/bin/install -o root -g _kea -m 640 /tmp/kea-dhcp4.conf.django.tmp /etc/kea/kea-dhcp4.conf, \
-    /usr/bin/install -o root -g _kea -m 640 /tmp/kea-dhcp4.conf.restore.tmp /etc/kea/kea-dhcp4.conf, \
+    /usr/bin/install -o root -g _kea -m 640 @DJANGO_DIR@/work/kea-dhcp4.conf.django.tmp /etc/kea/kea-dhcp4.conf, \
+    /usr/bin/install -o root -g _kea -m 640 @DJANGO_DIR@/work/kea-dhcp4.conf.restore.tmp /etc/kea/kea-dhcp4.conf, \
     /usr/bin/systemctl restart kea-dhcp4-server, \
     /usr/bin/systemctl is-active kea-dhcp4-server
 

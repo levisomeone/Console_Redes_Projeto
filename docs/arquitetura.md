@@ -151,7 +151,7 @@ sequenceDiagram
     U->>V: salvar registro (POST /dns/)
     V->>S: validate_record + save_records
     S->>S: incrementa o serial (bump_serial_in_header)
-    S->>FS: grava /tmp/db.empresa.test.candidate
+    S->>FS: grava work/db.empresa.test.candidate
     S->>R: named-checkzone empresa.test candidato
     alt zona inválida
         R-->>S: erro
@@ -179,7 +179,7 @@ sequenceDiagram
     U->>K: salvar ou remover reserva (POST /dhcp/)
     K->>R: cat /etc/kea/kea-dhcp4.conf (versão anterior)
     K->>K: backup em dhcp_backup/ + JSON validado
-    K->>R: install /tmp/kea-dhcp4.conf.django.tmp /etc/kea/kea-dhcp4.conf
+    K->>R: install work/kea-dhcp4.conf.django.tmp /etc/kea/kea-dhcp4.conf
     K->>R: kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
     alt teste falhou (exceto "Unable to open file")
         K->>R: install da versão anterior + restart

@@ -19,6 +19,19 @@ BACKUP_DIR = Path(
     )
 )
 
+# Pasta de trabalho privada (modo 700) para os arquivos candidatos. Fica dentro
+# do projeto, e não em /tmp, para que outro usuário da máquina não consiga
+# trocar o arquivo entre a validação e o install. As regras sudo
+# (infra/sudoers/console-redes.example) apontam exatamente para esta pasta.
+WORK_DIR = Path(__file__).resolve().parent.parent / "work"
+
+
+def _work_file(nome: str) -> Path:
+    WORK_DIR.mkdir(mode=0o700, exist_ok=True)
+    os.chmod(WORK_DIR, 0o700)
+    return WORK_DIR / nome
+
+
 MAC_RE = re.compile(r"^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
 HOSTNAME_RE = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$")
 
@@ -201,6 +214,18 @@ def list_backups() -> list[dict]:
     return items
 
 
+def _reinstalar_anterior(previous_content: str) -> None:
+    """Volta o kea-dhcp4.conf ao conteúdo anterior e reinicia o serviço."""
+    restore_tmp = _work_file("kea-dhcp4.conf.restore.tmp")
+    restore_tmp.write_text(previous_content, encoding="utf-8")
+    _run_cmd([
+        "sudo", "-n", "/usr/bin/install", "-o", "root", "-g", "_kea", "-m", "640",
+        str(restore_tmp), str(KEA_CONF_PATH)
+    ])
+    restore_tmp.unlink(missing_ok=True)
+    _run_cmd(["sudo", "-n", "/usr/bin/systemctl", "restart", "kea-dhcp4-server"])
+
+
 def _write_and_apply_config(new_config: dict) -> tuple[bool, str]:
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     ok_prev, previous_content = _run_cmd(["sudo", "-n", "/usr/bin/cat", str(KEA_CONF_PATH)])
@@ -209,7 +234,7 @@ def _write_and_apply_config(new_config: dict) -> tuple[bool, str]:
     create_backup("pre_apply")
 
     formatted = json.dumps(new_config, indent=2) + "\n"
-    tmp_path = Path("/tmp/kea-dhcp4.conf.django.tmp")
+    tmp_path = _work_file("kea-dhcp4.conf.django.tmp")
     tmp_path.write_text(formatted, encoding="utf-8")
 
     try:
@@ -229,27 +254,13 @@ def _write_and_apply_config(new_config: dict) -> tuple[bool, str]:
     ok_test, out_test = _testar_config_kea()
     if ok_test is False:
         if previous_content:
-            restore_tmp = Path("/tmp/kea-dhcp4.conf.restore.tmp")
-            restore_tmp.write_text(previous_content, encoding="utf-8")
-            _run_cmd([
-                "sudo", "-n", "/usr/bin/install", "-o", "root", "-g", "_kea", "-m", "640",
-                str(restore_tmp), str(KEA_CONF_PATH)
-            ])
-            restore_tmp.unlink(missing_ok=True)
-            _run_cmd(["sudo", "-n", "/usr/bin/systemctl", "restart", "kea-dhcp4-server"])
+            _reinstalar_anterior(previous_content)
         return False, f"Validação falhou; configuração anterior preservada. Detalhe: {out_test}"
 
     ok_restart, out_restart = _run_cmd(["sudo", "-n", "/usr/bin/systemctl", "restart", "kea-dhcp4-server"])
     if not ok_restart:
         if previous_content:
-            restore_tmp = Path("/tmp/kea-dhcp4.conf.restore.tmp")
-            restore_tmp.write_text(previous_content, encoding="utf-8")
-            _run_cmd([
-                "sudo", "-n", "/usr/bin/install", "-o", "root", "-g", "_kea", "-m", "640",
-                str(restore_tmp), str(KEA_CONF_PATH)
-            ])
-            restore_tmp.unlink(missing_ok=True)
-            _run_cmd(["sudo", "-n", "/usr/bin/systemctl", "restart", "kea-dhcp4-server"])
+            _reinstalar_anterior(previous_content)
         return False, f"Falha ao reiniciar kea-dhcp4-server; configuração anterior restaurada: {out_restart}"
 
     if ok_test is None:
@@ -330,7 +341,11 @@ def restore_backup(filename: str) -> tuple[bool, str]:
     if "Dhcp4" not in parsed:
         return False, "Backup inválido: chave 'Dhcp4' ausente."
 
-    tmp_path = Path("/tmp/kea-dhcp4.conf.restore.tmp")
+    ok_prev, previous_content = _run_cmd(["sudo", "-n", "/usr/bin/cat", str(KEA_CONF_PATH)])
+    if not ok_prev:
+        previous_content = ""
+
+    tmp_path = _work_file("kea-dhcp4.conf.restore.tmp")
     tmp_path.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf-8")
     ok_install, out_install = _run_cmd([
         "sudo", "-n", "/usr/bin/install", "-o", "root", "-g", "_kea", "-m", "640",
@@ -340,9 +355,18 @@ def restore_backup(filename: str) -> tuple[bool, str]:
     if not ok_install:
         return False, f"Falha ao restaurar backup: {out_install}"
 
+    # O backup também passa pelo validador antes de o serviço ser reiniciado.
+    ok_test, out_test = _testar_config_kea()
+    if ok_test is False:
+        if previous_content:
+            _reinstalar_anterior(previous_content)
+        return False, f"Backup '{safe_name}' reprovado no kea-dhcp4 -t; configuração atual mantida. Detalhe: {out_test}"
+
     ok_restart, out_restart = _run_cmd(["sudo", "-n", "/usr/bin/systemctl", "restart", "kea-dhcp4-server"])
     if not ok_restart:
-        return False, f"Backup restaurado, mas falha ao reiniciar serviço: {out_restart}"
+        if previous_content:
+            _reinstalar_anterior(previous_content)
+        return False, f"Falha ao reiniciar com o backup; configuração anterior restaurada: {out_restart}"
 
     return True, f"Backup '{safe_name}' restaurado e serviço kea-dhcp4-server reiniciado."
 

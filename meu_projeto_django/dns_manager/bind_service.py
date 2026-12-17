@@ -7,6 +7,19 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
+# Pasta de trabalho privada (modo 700) para os arquivos candidatos. Fica dentro
+# do projeto, e não em /tmp, para que outro usuário da máquina não consiga
+# trocar o arquivo entre a validação e o install. As regras sudo
+# (infra/sudoers/console-redes.example) apontam exatamente para esta pasta.
+WORK_DIR = Path(__file__).resolve().parent.parent / "work"
+
+
+def _work_file(nome: str) -> Path:
+    WORK_DIR.mkdir(mode=0o700, exist_ok=True)
+    os.chmod(WORK_DIR, 0o700)
+    return WORK_DIR / nome
+
+
 ZONES = {
     "forward": {
         "key": "forward",
@@ -200,7 +213,7 @@ def commit_zone_text(zone_key: str, raw_text: str, action_label: str = "Atualiza
     bumped_header, new_serial = bump_serial_in_header(parsed["header_lines"])
     candidate_text = build_zone_text(bumped_header, parsed["records"])
 
-    tmp_file = Path(f"/tmp/{zone['path'].name}.candidate")
+    tmp_file = _work_file(f"{zone['path'].name}.candidate")
     tmp_file.write_text(candidate_text, encoding="utf-8")
 
     check_zone = subprocess.run(

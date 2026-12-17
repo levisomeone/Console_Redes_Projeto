@@ -3,6 +3,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 
+from core.perfis import perfil_de
+
 from .kea_service import (
     create_backup,
     delete_reservation,
@@ -20,14 +22,7 @@ from .kea_service import (
 def _has_dhcp_access(user) -> bool:
     if not user or not user.is_authenticated:
         return False
-    if user.username == "leitor1":
-        return False
-    if user.is_superuser or user.username in {"admin", "pedro2admin", "operador1"}:
-        return True
-    role = getattr(user, "role", None) or getattr(getattr(user, "profile", None), "role", None)
-    if role in {"admin", "operador"}:
-        return True
-    return user.groups.filter(name__in=["admin", "operador"]).exists()
+    return perfil_de(user) in {"admin", "operador"}
 
 
 @login_required

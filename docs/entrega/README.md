@@ -12,6 +12,14 @@
 Conferir a integridade: `sha256sum relatorio-final-console-redes.pdf` (Linux) ou
 `Get-FileHash relatorio-final-console-redes.pdf` (PowerShell).
 
+## Apresentação
+
+| Item | Valor |
+|---|---|
+| Documento | [apresentacao-console-redes.pdf](apresentacao-console-redes.pdf) |
+| Conteúdo | 4 slides: evolução do projeto, tecnologia, rede (topologia, DNS e DHCP), VDI e Integridade & Drift |
+| SHA-256 | `b67ebaaa308bc18575cbddd120f7c1401823046b6e5e696bf9c84009798222b9` |
+
 ## Onde cada seção do relatório está no repositório
 
 | Seção do relatório | No repositório |
@@ -35,5 +43,6 @@ Mudanças feitas só na cópia do GitHub; o servidor do laboratório continua co
 - Views duplicadas removidas (`login_personalizado_view`, `logs_tecnicos_view`); Leitor barrado em `/logs/` e nas APIs de log.
 - `/labs/` e `/integridade/` exigem login e perfil Administrador no backend.
 - `kea-dhcp4 -t` passa a rodar como o usuário da aplicação no grupo `_kea`, porque o AppArmor barra o teste com sudo.
+- (17/12) Chave do servidor SSH conferida, perfis por grupo do Django, arquivos candidatos de DNS/DHCP numa pasta privada em vez do `/tmp`, restauração do DHCP validada, cookies `SameSite`/`Secure` e o roteiro das seis verificações do VDI em `vdi-backend/tests/`.
 
 Diferenças conhecidas entre o texto do relatório e o ambiente: [operacao.md, seção 8](../operacao.md#8-diferenças-entre-o-servidor-e-o-repositório).

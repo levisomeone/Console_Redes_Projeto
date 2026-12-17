@@ -3,7 +3,7 @@
 {% block title %}Visão geral do servidor{% endblock %}
 {% block content %}
 
-{% if request.user.username == 'leitor1' %}
+{% if perfil == 'leitor' %}
 <!-- VISÃO EXCLUSIVA PARA O ALUNO / LEITOR -->
 <div class="card-header" style="margin-bottom: 20px;">
     <div>
@@ -217,7 +217,7 @@ document.addEventListener('submit', function (e) {
         </div>
 
         <!-- Botão exclusivo do Administrador (sem tarja azul e com a cor do menu #29352e) -->
-        {% if request.user.is_superuser or request.user.username == 'pedro2admin' or request.user.username == 'admin' %}
+        {% if perfil == 'admin' %}
         <div class="card" style="margin-bottom: 0; background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; border: none;">
             <div class="card-header" style="margin-bottom: 10px;">
                 <span class="card-title" style="color: #fff; display: flex; align-items: center; gap: 8px;">
