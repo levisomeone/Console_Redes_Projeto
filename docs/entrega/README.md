@@ -20,6 +20,15 @@ Conferir a integridade: `sha256sum relatorio-final-console-redes.pdf` (Linux) ou
 | Conteúdo | 4 slides: evolução do projeto, tecnologia, rede (topologia, DNS e DHCP), VDI e Integridade & Drift |
 | SHA-256 | `b67ebaaa308bc18575cbddd120f7c1401823046b6e5e696bf9c84009798222b9` |
 
+## Versão de avaliação
+
+| Item | Valor |
+|---|---|
+| Repositório | https://github.com/levisomeone/Console_Redes_Projeto |
+| Tag | [`v1.0`](https://github.com/levisomeone/Console_Redes_Projeto/tree/v1.0): o commit apresentado (o hash aparece na página da tag ou com `git rev-parse v1.0^{commit}`) |
+
+Para baixar exatamente essa versão: `git clone --branch v1.0 https://github.com/levisomeone/Console_Redes_Projeto`.
+
 ## Onde cada seção do relatório está no repositório
 
 | Seção do relatório | No repositório |
