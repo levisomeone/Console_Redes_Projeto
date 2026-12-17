@@ -70,8 +70,8 @@ A placa host-only do servidor (`enp0s9`) e a placa `lab` (`enp0s8`) estão na me
 | `Debianuse` | Debian 13 (trixie), Python 3.13.5 | NAT + SSH 2222→22 | intnet `lab` | host-only | servidor: todos os serviços e o painel |
 | `Ubuntuuser` | Ubuntu | NAT | intnet `lab` | — | cliente de teste (DHCP, DNS, site, e-mail) |
 | `vdi-base-linux` | Debian 13 + XFCE + xrdp | NAT | intnet `lab` | — | imagem-base, desligada; snapshot `base-vdi-pronta` ([docs/vdi](vdi/)) |
-| `vdi-pool-01` | clone da base (1 vCPU, 2 GB) | NAT | intnet **`intnet`** (deveria ser `lab`) | — | instância VDI |
-| `vdi-clone-01` | clone da base (2 vCPU, 2 GB) | NAT | intnet **`intnet`** (deveria ser `lab`) | — | clone de teste, protegido no agente |
+| `vdi-pool-01` | clone da base (1 vCPU, 2 GB) | NAT | intnet `lab` (era `intnet` até 17/12) | — | instância VDI |
+| `vdi-clone-01` | clone da base (2 vCPU, 2 GB) | NAT | intnet `lab` (era `intnet` até 17/12) | — | clone de teste, protegido no agente |
 
 O script `infra/virtualbox/configurar_vms.ps1` confere isso. Sem parâmetros ele só mostra; com `-Aplicar`, corrige as VMs desligadas.
 

@@ -363,7 +363,7 @@ Tabela completa: [docs/operacao.md](docs/operacao.md#5-diagnóstico).
 
 Encontrados na revisão do servidor em 16/12/2026. Os detalhes e as correções sugeridas estão em [docs/infraestrutura.md](docs/infraestrutura.md#9-achados-da-revisão) e [docs/operacao.md](docs/operacao.md#7-segurança-pontos-a-corrigir).
 
-- **Clones VDI na rede errada.** `vdi-pool-01` e `vdi-clone-01` estão na rede interna `intnet`, não na `lab`, e não recebem IP do Kea. Correção: `VBoxManage modifyvm <vm> --intnet2 lab` com a VM desligada.
+- **Clones VDI na rede errada (corrigido em 17/12).** `vdi-pool-01` e `vdi-clone-01` estavam na rede interna `intnet`; foram passados para a `lab` com `VBoxManage modifyvm <vm> --intnet2 lab`, com as VMs desligadas.
 - **sudoers do servidor.** As regras atuais apontam `named-checkzone`/`named-checkconf` para `/usr/sbin`, que não existe no Debian 13. Com isso, a aba DNS não consegue validar zonas sem senha. As regras também liberam `install` e `journalctl` com qualquer argumento, o que equivale a root.
 - **Validação do Kea.** `sudo kea-dhcp4 -t` é barrado pelo AppArmor ("Unable to open file"). Corrigido na cópia do GitHub: o teste roda sem sudo, como o usuário da aplicação no grupo `_kea`.
 - **Corrigido só na cópia do GitHub (16/12).** Login e perfil Administrador exigidos em `/labs/` e `/integridade/`; hostname da aba SSH validado por expressão regular; senha do sudo fora da linha de comando; Leitor barrado em `/logs/` e nas APIs de log. O servidor do laboratório ainda roda a versão anterior.
